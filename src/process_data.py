@@ -22,7 +22,6 @@ def drop_missing(df, name):
     print(f"{name}: {len(dropped_months)} month(s) with missing values {list(dropped_months.strftime('%Y-%m'))}")
     return df.dropna()
 
-
 five_factors = drop_missing(five_factors, "five_factors")
 return_25 = drop_missing(return_25, "return_25")
 
