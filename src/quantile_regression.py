@@ -27,7 +27,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "output"
+OUT = ROOT / "output/archive_v0"   # superseded by src/pipeline.py
 FIG = OUT / "figures"
 FIG.mkdir(parents=True, exist_ok=True)
 

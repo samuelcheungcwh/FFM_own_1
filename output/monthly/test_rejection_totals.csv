@@ -1,0 +1,4 @@
+set,n_tests,reject_5pct,reject_bh,expected_by_chance,joint_5factor_rejections,N_portfolios
+Size/BM 25,125,5,0,6.2,1,25
+E/P 10,50,3,0,2.5,2,10
+Industry 12,60,3,0,3.0,0,12

@@ -29,7 +29,7 @@ from scipy import stats
 from statsmodels.regression.quantile_regression import QuantReg
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "output"
+OUT = ROOT / "output/archive_v0"   # superseded by src/pipeline.py
 FACTORS = ["Mkt-RF", "SMB", "HML", "RMW", "CMA"]
 TAUS = [0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95]
 LO, HI = TAUS.index(0.10), TAUS.index(0.90)

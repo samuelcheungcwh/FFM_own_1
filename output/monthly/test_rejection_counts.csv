@@ -1,0 +1,16 @@
+set,factor,n_tests,reject_5pct,reject_bh
+Size/BM 25,Mkt-RF,25,0,0
+Size/BM 25,SMB,25,3,0
+Size/BM 25,HML,25,1,0
+Size/BM 25,RMW,25,0,0
+Size/BM 25,CMA,25,1,0
+E/P 10,Mkt-RF,10,1,0
+E/P 10,SMB,10,1,0
+E/P 10,HML,10,0,0
+E/P 10,RMW,10,0,0
+E/P 10,CMA,10,1,0
+Industry 12,Mkt-RF,12,1,0
+Industry 12,SMB,12,1,0
+Industry 12,HML,12,1,0
+Industry 12,RMW,12,0,0
+Industry 12,CMA,12,0,0

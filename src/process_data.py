@@ -17,6 +17,11 @@ return_25 = load_ff("25_Portfolios_5x5.csv", skiprows=15)   # value-weighted mon
 return_25 = return_25.loc["1963-07":]                       # same start as the 5 factors
 industry_12 = load_ff("12_Industry_Portfolios.csv", skiprows=11)  # value-weighted monthly section
 industry_12 = industry_12.loc["1963-07":]
+# E/P deciles (value-weighted); the file also holds E/P<=0, tercile and quintile columns, dropped here
+ep_10 = load_ff("Portfolios_Formed_on_E-P.csv", skiprows=17)
+ep_10 = ep_10[["Lo 10", "2-Dec", "3-Dec", "4-Dec", "5-Dec", "6-Dec", "7-Dec", "8-Dec", "9-Dec", "Hi 10"]]
+ep_10.columns = ["EP Lo10", "EP D2", "EP D3", "EP D4", "EP D5", "EP D6", "EP D7", "EP D8", "EP D9", "EP Hi10"]
+ep_10 = ep_10.loc["1963-07":]
 
 # missing values:-99.99 or -999
 def drop_missing(df, name):
@@ -28,12 +33,14 @@ def drop_missing(df, name):
 five_factors = drop_missing(five_factors, "five_factors")
 return_25 = drop_missing(return_25, "return_25")
 industry_12 = drop_missing(industry_12, "industry_12")
+ep_10 = drop_missing(ep_10, "ep_10")
 
 # save cleaned data
 OUT = ROOT / "data/processed"
 five_factors.to_csv(OUT / "five_factors.csv")
 return_25.to_csv(OUT / "return_25.csv")
 industry_12.to_csv(OUT / "industry_12.csv")
+ep_10.to_csv(OUT / "ep_10.csv")
 print(f"Saved cleaned files to {OUT}")
 
 

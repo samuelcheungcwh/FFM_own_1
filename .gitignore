@@ -3,3 +3,6 @@ data/raw
 /notebooks
 .DS_store
 .ideas/
+
+# large bootstrap draw files (regenerate with src/pipeline.py)
+*.npz
