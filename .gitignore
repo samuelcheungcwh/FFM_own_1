@@ -3,3 +3,4 @@ data/raw
 /notebooks
 .DS_store
 .ideas/
+results/*_boot.npy
