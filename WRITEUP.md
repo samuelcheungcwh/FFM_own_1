@@ -1,6 +1,6 @@
 # FF5 post-publication analysis: results and evaluation
 
-Data: Ken French library only. Sample 1963-07 to 2026-09 (759 months). Break date 2014-01 (the FF5 sample ended 2013-12; paper published 2015). Code: `src/analysis.py`. Outputs: `results/`.
+Data: Ken French library only. Sample 1963-07 to 2026-09 (759 months). Break date 2014-01 (the FF5 sample ended 2013-12; paper published 2015). Code: `src/analysis.py`. Outputs: `results/`. Factors: Mkt-RF, SMB, HMLO, RMW, CMA, where HMLO (FF 2015, eq. 6) is HML orthogonalised against the other four factors, with the regression fitted once on 1963-07 to 2013-12 and applied to all months. Alphas, GRS and R2 are identical to the plain-HML model; slopes on RMW and CMA differ (HML is redundant for average returns: its alpha on the other four factors is -0.01%/month, t=-0.07 pre-2014 and +0.04%, t=0.15 post-2014). Plain-HML runs: `SPEC=HML python src/analysis.py ...` (outputs in `results/hml_spec/`). Pre-2014 replication of FF 2015 Table 7: `results/result_table (pre_2014).md` (CMA slopes within 0.09 of the paper in every cell).
 
 ## 1) Standard FF5 alphas (OLS, HAC(6) t-stats)
 
@@ -28,9 +28,19 @@ Model: excess return on the five factors, a Post dummy and factor x Post interac
 25 portfolios:
 - Mkt-RF loading flat across quantiles (~1.02); falls ~0.03 after 2014 at tau <= 0.5 (t -2.3 to -2.6).
 - SMB loading rises ~0.09 to 0.11 after 2014 at all quantiles (t 2.2 to 3.9).
-- RMW loading falls ~0.10 to 0.14 after 2014 (t -1.6 to -3.0), largest at tau = 0.9.
-- HML, CMA: no reliable change.
-- Slopes almost identical across quantiles; only SMB shows a small spread (q90-q10 = 0.06, t=2.5).
+- RMW loading falls ~0.08 to 0.15 after 2014 (t -1.5 to -3.0), largest at tau = 0.9.
+- HMLO, CMA: no reliable change (|t| < 1.3). Base CMA slope is positive (about 0.2, t about 7) and flat across quantiles.
+- Slopes almost identical across quantiles; SMB shows a small spread (q90-q10 = 0.06, t=2.5). Given the number of coefficients tested (caveat 3), treat this as one marginal result, not evidence of quantile-dependent slopes.
+
+Intercepts (cross-portfolio averages, % per month):
+
+| | q0.1 | q0.5 (median) | q0.9 | OLS |
+|---|---|---|---|---|
+| 25 portfolios, const | -1.80 | -0.05 (t=-2.1) | 1.73 | -0.03 (t=-1.3) |
+| 25 portfolios, Post shift | -0.12 (t=-0.9) | 0.05 (t=1.1) | 0.24 (t=1.7) | 0.06 (t=1.5) |
+
+- The q0.1 and q0.9 intercepts are roughly symmetric around the median because they mostly measure the residual quantiles, not mispricing. The median intercept is the robust alpha and is close to OLS (E/P: -0.04 vs -0.05; industries: -0.20 vs -0.16).
+- The Post intercept shift is not significantly different from zero at any quantile (|t| < 1.8), in line with the OLS post-2014 result.
 
 ## 3) Robustness: E/P and 49 industries
 
@@ -47,8 +57,6 @@ Design caveats to state in the paper:
 1. The QR intercept is a residual quantile, not a pricing alpha. Alpha analysis belongs to OLS/median.
 2. Power: only 153 post-2014 months (about 15 below the tau=0.1 quantile) with 12 parameters; tails are noisy.
 3. Multiple testing: 25 x 5 x 6 coefficients; rely on cross-portfolio averages, not single portfolios.
-4. A beta break after 2014 is not evidence of a publication effect. Changes in factor premia and the Post intercept are separate channels not tested by the beta interactions.
+4. A beta break after 2014 is not evidence of a publication effect. Changes in factor premia are a separate channel not tested by the beta interactions, and the Post intercept shift is insignificant but not a test of a publication effect either.
 5. SMB/HML are built from the same sorts as the 25 test assets, so high R2 (0.92) and those loadings are partly mechanical.
 6. Avoid the claim of "tail betas"; the data support only: betas look stable across the return distribution, shifting after 2014 mainly for Mkt-RF and RMW.
-
-Known issue: `src/FF5 model.py` has a bug (`row["p(alpha)"]` vs `p_alpha`); superseded by `src/analysis.py`.

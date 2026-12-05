@@ -1,44 +1,47 @@
-"""FF5 term-paper analysis: (1) OLS alphas + GRS, (2) quantile regression with a post-2014
-interaction, (3) the same on industry and E/P portfolios.
-
-Usage:  python src/analysis.py ols   [25|industry|ep]
-        python src/analysis.py qr    [25|industry|ep] [B]
-Outputs go to results/.
-"""
+import os
 import sys
 import warnings
 from multiprocessing import Pool
 from pathlib import Path
-
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 from scipy import stats
 from statsmodels.regression.quantile_regression import QuantReg
 
-warnings.filterwarnings("ignore")
 ROOT = Path(__file__).resolve().parents[1]
-RES = ROOT / "results"
-RES.mkdir(exist_ok=True)
+RES = ROOT / "results" if os.environ.get("SPEC", "HMLO") == "HMLO" else ROOT / "results" / "hml_spec"
+RES.mkdir(parents=True, exist_ok=True)
 
-FACTORS = ["Mkt-RF", "SMB", "HML", "RMW", "CMA"]
-BREAK = pd.Timestamp("2014-01-01")      # FF5 sample ended 2013-12; paper published 2015
-TAUS = [0.1, 0.25, 0.5, 0.75, 0.9]
+SPEC = os.environ.get("SPEC", "HMLO")
+FACTORS = ["Mkt-RF", "SMB", SPEC, "RMW", "CMA"]
+OTHERS = ["Mkt-RF", "SMB", "RMW", "CMA"]
+ORTHO_END = "2013-12"
+quantiles = [0.1, 0.25, 0.5, 0.75, 0.9]
 DATASETS = {"25": "return_25.csv", "industry": "industry_49.csv", "ep": "ep_portfolios.csv"}
+
+
+def add_hmlo(f):
+    """ HMLO = intercept + residual of HML on Mkt-RF, SMB, RMW, CMA """
+    est = f.loc[:ORTHO_END]
+    b = sm.OLS(est["HML"], sm.add_constant(est[OTHERS])).fit().params
+    f = f.copy()
+    f["HMLO"] = f["HML"] - f[OTHERS] @ b[OTHERS]      # = const + residual in-sample
+    return f
 
 
 def load(which):
     f = pd.read_csv(ROOT / "data/processed/five_factors.csv", index_col=0, parse_dates=True)
     r = pd.read_csv(ROOT / "data/processed/" / DATASETS[which], index_col=0, parse_dates=True)
-    if which == "ep":                       # non-overlapping groups: negative-E/P + ten deciles
+    if which == "ep":
         r = r[["<= 0", "Lo 10"] + [f"Dec {i}" for i in range(2, 10)] + ["Hi 10"]]
     y = r.sub(f["RF"], axis=0)
+    f = add_hmlo(f)
     return f[FACTORS], y
 
 
-# ---------------------------------------------------------------- OLS + GRS
+# 1. OLS + GRS Test
 def grs(alpha, resid, fac):
-    """Gibbons-Ross-Shanken F test of H0: all alphas = 0 (needs a balanced panel)."""
     T, N = resid.shape
     K = fac.shape[1]
     S = resid.T @ resid / T
@@ -88,7 +91,7 @@ def run_ols(which):
     return tabs, summ
 
 
-# ---------------------------------------------------------------- quantile regression
+# Quantile Regression
 def design(f, post):
     X = f.copy()
     X.insert(0, "const", 1.0)
@@ -97,21 +100,18 @@ def design(f, post):
         X[f"{k}:Post"] = f[k] * post
     return X
 
-
 PARAMS = ["const"] + FACTORS + ["Post"] + [f"{k}:Post" for k in FACTORS]
 
-
 def fit_all(Xv, Yv):
-    """Point estimates, shape (N, len(TAUS)+1, P): row 0..4 = QR taus, last = OLS."""
     N, P = Yv.shape[1], Xv.shape[1]
-    out = np.full((N, len(TAUS) + 1, P), np.nan)
+    out = np.full((N, len(quantiles) + 1, P), np.nan)
     for j in range(N):
         ok = ~np.isnan(Yv[:, j])
         if ok.sum() < 3 * P:
             continue
         x, yv = Xv[ok], Yv[ok, j]
         out[j, -1] = np.linalg.lstsq(x, yv, rcond=None)[0]
-        for i, t in enumerate(TAUS):
+        for i, t in enumerate(quantiles):
             try:
                 out[j, i] = QuantReg(yv, x).fit(q=t, max_iter=2000).params
             except Exception:
@@ -142,7 +142,7 @@ def run_qr(which, B=300, block=6):
     Xv, Yv = X.values, y.values
     est = fit_all(Xv, Yv)
     with Pool(initializer=_init, initargs=(Xv, Yv, block)) as pool:
-        boots = np.array(pool.map(_boot, range(B), chunksize=5))        # (B, N, taus+1, P)
+        boots = np.array(pool.map(_boot, range(B), chunksize=5))        # (B, N, quantiles+1, P)
     np.save(RES / f"qr_{which}_boot.npy", boots)
     np.save(RES / f"qr_{which}_est.npy", est)
     cols = list(y.columns)
@@ -150,7 +150,7 @@ def run_qr(which, B=300, block=6):
     t = est / se
     long = []
     for j, c in enumerate(cols):
-        for i, lab in enumerate([f"q{t_}" for t_ in TAUS] + ["OLS"]):
+        for i, lab in enumerate([f"q{t_}" for t_ in quantiles] + ["OLS"]):
             for k, p in enumerate(PARAMS):
                 long.append((c, lab, p, est[j, i, k], se[j, i, k], t[j, i, k]))
     pd.DataFrame(long, columns=["portfolio", "model", "param", "coef", "boot_se", "t"]).to_csv(
@@ -162,24 +162,27 @@ def summarize_qr(which, est=None, boots=None, cols=None):
     if est is None:
         est = np.load(RES / f"qr_{which}_est.npy")
         boots = np.load(RES / f"qr_{which}_boot.npy")
-    labs = [f"q{t}" for t in TAUS] + ["OLS"]
-    # cross-portfolio equal-weighted average of each coefficient; bootstrap CI shares draws across portfolios
-    avg = np.nanmean(est, axis=0)                                  # (taus+1, P)
-    avg_b = np.nanmean(boots, axis=1)                              # (B, taus+1, P)
+    labs = [f"q{t}" for t in quantiles] + ["OLS"]
+    # cross-portfolio equal-weighted average of each coefficient;
+    avg = np.nanmean(est, axis=0)                                  # (quantiles+1, P)
+    avg_b = np.nanmean(boots, axis=1)                              # (B, quantiles+1, P)
     se = avg_b.std(0)
     se_ = pd.DataFrame(se, index=labs, columns=PARAMS)
     a = pd.DataFrame(avg, index=labs, columns=PARAMS)
     tt = a / se_
+
     # share of portfolios with |t|>1.96 for each Post-interaction term
     sd = np.nanstd(boots, axis=0)
     share = pd.DataFrame((np.abs(est / sd) > 1.96).mean(0), index=labs, columns=PARAMS)
-    # does the slope vary across quantiles?  avg beta(0.9)-beta(0.1), pre- and post-2014
+
+    # avg beta(0.9)-beta(0.1), pre- and post-2014
     spread = {}
     for k, p in enumerate(PARAMS):
         d = avg_b[:, 4, k] - avg_b[:, 0, k]
         d0 = avg[4, k] - avg[0, k]
         spread[p] = (d0, d.std(), d0 / d.std())
     spread = pd.DataFrame(spread, index=["q90-q10 (avg)", "boot_se", "t"]).T
+
     # post-period slope spread: (beta+gamma)(q90)-(beta+gamma)(q10)
     post_spread = {}
     for k, p in enumerate(FACTORS):
@@ -188,6 +191,7 @@ def summarize_qr(which, est=None, boots=None, cols=None):
         d = (avg_b[:, 4, k + 1] + avg_b[:, 4, kk]) - (avg_b[:, 0, k + 1] + avg_b[:, 0, kk])
         post_spread[p] = (d0, d.std(), d0 / d.std())
     post_spread = pd.DataFrame(post_spread, index=["post q90-q10", "boot_se", "t"]).T
+
     # QR(median) vs OLS difference in interaction terms (does the median tell a different story?)
     pd.set_option("display.width", 250)
     print(f"\n=== QR [{which}]  cross-portfolio average coefficients (bootstrap t in 2nd table)")

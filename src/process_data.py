@@ -15,21 +15,12 @@ FF_URL = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/{}_CSV.zip
 
 
 def load_ff(name, section=None, refresh=False):
-    """Load a monthly table from a Ken French data library file.
-
-    name:    dataset name as on the French website, e.g. "49_Industry_Portfolios"
-             (downloaded into data/raw the first time, or again with refresh=True).
-    section: text in the table's title, e.g. "Equal Weight". Default: the first monthly
-             table in the file, which is the value-weighted returns (or the factors).
-    """
     path = RAW / f"{name}.csv"
     if refresh or not path.exists():
-        ctx = ssl.create_default_context(cafile=certifi.where())   # macOS python.org builds lack CA certs
+        ctx = ssl.create_default_context(cafile=certifi.where())
         with urlopen(FF_URL.format(name), context=ctx) as resp, ZipFile(BytesIO(resp.read())) as z:
             path.write_bytes(z.read(z.namelist()[0]))
 
-    # Each table is a title line, a header row starting with "," and data rows,
-    # separated from the next table by a blank line.
     text = "\n".join(line.rstrip() for line in path.read_text(encoding="latin-1").splitlines())
     for block in text.split("\n\n"):
         title, found, table = ("\n" + block).partition("\n,")
@@ -46,7 +37,6 @@ def load_ff(name, section=None, refresh=False):
 
 
 def report_missing(df, name):
-    """Print the columns with missing values (they are kept as NaN, not dropped)."""
     missing = df.isna().sum()
     missing = missing[missing > 0]
     print(f"{name}: {df.shape[1]} columns, {len(df)} months"
