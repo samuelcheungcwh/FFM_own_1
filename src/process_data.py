@@ -13,7 +13,6 @@ RAW = ROOT / "data/raw"
 OUT = ROOT / "data/processed"
 FF_URL = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/{}_CSV.zip"
 
-
 def load_ff(name, section=None, refresh=False):
     path = RAW / f"{name}.csv"
     if refresh or not path.exists():
@@ -36,6 +35,13 @@ def load_ff(name, section=None, refresh=False):
     raise ValueError(f"No monthly table matching {section!r} in {path.name}")
 
 
+def load_fred(path, name="VIX"):
+    df = pd.read_csv(path, index_col="observation_date", parse_dates=True)
+    df = df.apply(pd.to_numeric, errors="coerce")
+    df.index = df.index.to_period("M").to_timestamp()
+    return df.set_axis([name], axis=1)
+
+
 def report_missing(df, name):
     missing = df.isna().sum()
     missing = missing[missing > 0]
@@ -43,21 +49,22 @@ def report_missing(df, name):
           + (f", missing values in {missing.to_dict()}" if len(missing) else ""))
     return df
 
-
 if __name__ == "__main__":
-    five_factors = load_ff("F-F_Research_Data_5_Factors_2x3")
-    start = five_factors.index[0]                       # 1963-07: align everything to the factors
+    vix = load_fred(RAW / "VIX_monthly.csv")
 
     datasets = {
-        "five_factors": five_factors,
-        "return_25": load_ff("25_Portfolios_5x5"),                       # size x B/M, value-weighted
-        "industry_49": load_ff("49_Industry_Portfolios"),                # value-weighted
-        "ep_portfolios": load_ff("Portfolios_Formed_on_E-P")             # value-weighted
-                         .rename(columns=lambda c: f"Dec {c[:-4]}" if c.endswith("-Dec") else c),  # "2-Dec" -> "Dec 2"
+        "five_factors": load_ff("F-F_Research_Data_5_Factors_2x3"),
+        "return_25": load_ff("25_Portfolios_5x5"),
+        "industry_49": load_ff("49_Industry_Portfolios"),
+        "ep_portfolios": load_ff("Portfolios_Formed_on_E-P")
+                         .rename(columns=lambda c: f"Dec {c[:-4]}" if c.endswith("-Dec") else c),
     }
+    datasets = {"vix": vix, **datasets}
+
+    idx = vix.index.intersection(datasets["five_factors"].index)
 
     OUT.mkdir(parents=True, exist_ok=True)
     for name, df in datasets.items():
-        df = report_missing(df.loc[start:], name)
+        df = report_missing(df.reindex(idx), name)
         df.to_csv(OUT / f"{name}.csv")
     print(f"Saved cleaned files to {OUT}")
