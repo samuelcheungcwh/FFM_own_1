@@ -1,53 +1,34 @@
 # Output
 
-## How to reproduce
+Sample 1990-01 to 2026-09. Test assets: 25 size x B/M portfolios and 49 industries (monthly and daily).
+VIX regime D = 1[VIX(t-1) > 25], the previous trading day's close. Each folder has a `summary.md` with the tables.
+
+| Folder | Step | Contents |
+|---|---|---|
+| `01_baseline/` | 1. Five-factor model | CAPM / FF3 / FF5 on 25 size x B/M and 49 industries: GRS, Jensen alpha (HAC t), R2 / adjusted R2; monthly 1990-2026, daily 1990-2026, monthly 1963-2026; `appendix.md` has definitions, 5x5 grids, data notes |
+| `02_ols_vix/` | 4.2 Daily OLS with VIX | FF5 + D + VIX x SMB / RMW / CMA, portfolio by portfolio (49 industries, 25 size x B/M): joint Wald + wild cluster bootstrap, BH-controlled industry lists; `verification` tables for dummy-vs-continuous and daily-data checks |
+| `03_qr_vix/` | 4.3 Daily quantile regression | Base QR and FF5 + VIX x SMB at tau = 0.05 ... 0.95; test whether gamma differs across quantiles; date-block bootstrap |
+| `04_robustness/` | 4.4 Robustness | VIX thresholds 25 / 30 / mean+1SD; leave-one-crisis-out |
+| `archive/` | earlier work | Superseded outputs from previous versions (monthly pipeline, 12 industries, E/P, etc.) |
+
+## Reproduce
 
 ```bash
-python -m venv .venv && .venv/bin/pip install -r requirements.txt
-.venv/bin/python src/download_data.py     # Ken French data into data/raw/ (gitignored)
-.venv/bin/python src/process_data.py      # cleaned monthly files into data/processed/
-.venv/bin/python src/pipeline.py --freq monthly --B 999
-.venv/bin/python src/paper_tables.py --freq monthly   # paper tables (5x5 grids, model comparison)
+.venv/bin/python src/download_data.py   # Ken French data (daily VIX: FRED VIXCLS -> data/raw/VIXCLS_daily.csv)
+.venv/bin/python src/process_data.py    # data/processed/, 1990-01 to 2026-09
+.venv/bin/python src/process_data_full.py  # full-sample monthly files, 1963-07 to 2026-09 (full_*.csv)
+.venv/bin/python src/s1_baseline.py
+.venv/bin/python src/s2_verify.py
+.venv/bin/python src/s2_vix_ols.py --B 999   # ~10 min (bootstrap)
+.venv/bin/python src/s2_report.py
+.venv/bin/python src/s3_vix_qr.py --B 200     # ~10 min on 8 cores
+.venv/bin/python src/s4_robustness.py --B 100
 ```
 
-The monthly bootstrap (B = 999) takes a few minutes on 8 cores. Bootstrap draws are saved as
-`bootstrap_draws.npz` but are not committed (see `.gitignore`).
+Shared code is in `src/common.py`. Older scripts are in `src/archive/`.
 
-## Folders
-
-| Folder | Contents |
-|---|---|
-| `monthly/` | Current results: Size/BM 25, E/P 10 deciles, Industry 12; τ = 0.1, 0.3, 0.5, 0.7, 0.9 |
-| `archive_v0/` | Earlier version: Size/BM 25 and Industry 12 only, τ = 0.05 to 0.95 (superseded) |
-
-## Daily / VIX analysis (sample 1990-01 to 2026-09)
-
-```bash
-curl -sSfL "https://fred.stlouisfed.org/graph/fredgraph.csv?id=VIXCLS" -o data/raw/VIXCLS_daily.csv  # daily VIX
-.venv/bin/python src/process_data.py      # monthly + daily files, 1990-01 to 2026-09, daily_vix.csv (VIX, VIX_lag1)
-.venv/bin/python src/baseline.py          # CAPM/FF3/FF5: Jensen alpha, GRS, adj. R2 -> output/baseline/
-.venv/bin/python src/verify_daily.py      # daily compounded vs monthly -> output/daily_check/
-.venv/bin/python src/vix_ols.py           # 4.2 + OLS part of 4.4 -> output/daily_vix/ols_*
-.venv/bin/python src/vix_qr.py --B 100    # 4.3 + QR part of 4.4 (date-block bootstrap) -> output/daily_vix/qr_*
-```
-D = 1[VIX(t-1) > 25]; robustness thresholds 30 and mean+1SD; leave-one-crisis-out drops one extended
-high-VIX episode at a time (`ols_crisis_episodes.csv`). E/P has no daily series, so the daily work uses
-Size/BM 25 and Industry 12.
-
-## Files in `monthly/`
-
-| File | What it holds |
-|---|---|
-| `tables/paper_tables.md`, `.tex` | **Paper tables**: summary stats, CAPM/FF3/FF5 comparison, 5×5 alpha and loading grids, quantile spreads (CSV per panel alongside) |
-| `results_summary.md` | **Start here**: all key tables in one place |
-| `grs_test.csv` | GRS statistic, p-value, mean \|α\|, mean R² per set |
-| `ols_results.csv` | OLS α (HAC t), loadings with t-stats, R² per portfolio |
-| `quantile_coefficients.csv` | β(τ) with SE and 95% CI, every portfolio, term and τ |
-| `pseudo_r1.csv` | Koenker–Machado pseudo-R¹ per portfolio and τ |
-| `test_spread_by_portfolio.csv` | β(0.9) − β(0.1), bootstrap SE and CI, p-value, BH-adjusted p |
-| `test_joint_by_portfolio.csv` | Joint Wald test over all 5 factors per portfolio |
-| `test_rejection_counts.csv`, `test_rejection_totals.csv` | Number of rejections per set and factor |
-| `test_set_comparison.csv` | Noise-corrected comparison of quantile heterogeneity between sets |
-| `figures/` | Coefficient-vs-τ plots, spread CIs, pseudo-R¹ |
-
-Quantile intercepts are not alphas; only factor loadings are compared across τ.
+## Notes
+- Each interaction model is run twice: exactly FF5 + one interaction (six factors), and with the D main effect added (FF5 + D + interaction). Step 4 uses the six-factor version.
+- Alpha units: % per month (monthly) or % per trading day (daily).
+- Quantile regression intercepts are not alphas.
+- Bootstrap resamples blocks of 21 consecutive trading days; all portfolios keep the same days.

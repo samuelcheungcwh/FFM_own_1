@@ -6,3 +6,8 @@ data/raw
 
 # large bootstrap draw files (regenerate with src/pipeline.py)
 *.npz
+
+# archived old versions and run logs (kept locally only)
+output/archive/
+src/archive/
+output/*.log
