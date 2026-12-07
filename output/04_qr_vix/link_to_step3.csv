@@ -1,0 +1,6 @@
+"SMB slope, tau .95 minus .05",sum_t2,joint_p,n_t>1.96,n_t<-1.96,n_q<0.10,industries_negative
+plain spread (step 3),47.6317,0.495,0,2,1,24
+calm-day spread,68.821,0.1417,4,1,0,10
+high-VIX spread,53.2011,0.4152,0,4,0,34
+calm-day minus plain,62.5633,0.2315,3,0,0,5
+high-VIX minus calm-day (= gamma tail difference),62.3794,0.1976,0,2,1,39

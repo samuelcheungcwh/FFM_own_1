@@ -1,19 +1,22 @@
-"""Step 2: daily OLS, FF5 + VIX-regime interaction, portfolio by portfolio (49 industries, 25 size x B/M).
+"""Step 2: daily OLS with a VIX regime interaction, portfolio by portfolio.
 
-Primary model (one per interaction X in SMB, RMW, CMA):   r_it = a_i + b_i'FF5_t + d_i D_t + g_i D_t X_t + e_it
-with D_t = 1[VIX(t-1) > 25].  g_i = change in the loading on X after a high-VIX close; beta_high = b_iX + g_i.
-Why this specification: see output/02_ols_vix/appendix.md (verification).  HAC with 21 lags (about one month).
-
-For each set and interaction: gamma, HAC se, t, BH q-value, partial R2 for every portfolio; joint Wald tests over ALL
-portfolios (H0: all gamma = 0; H0: all gamma equal), with wild cluster bootstrap p-values (cluster = calendar month,
-same weights for all portfolios) because the high-VIX regime consists of only ~10 episodes.
-Output: output/02_ols_vix/  (summary.md, appendix.md, gamma_by_portfolio.csv, joint_tests.csv, figure)
-Usage: python src/s2_vix_ols.py [--B 499]        (run src/s2_verify.py first for the verification tables)
+    r_it = a_i + b_i'FF5_t + d_i D_t + g_i D_t X_t + e_it,     D_t = 1[VIX(t-1) > 25]
+Main: 49 industries, X = SMB. Appendix: RMW and CMA (one interaction at a time) and the 25 size x B/M portfolios.
+SMB-type loading is b_X on calm days and b_X + g on high-VIX days. FF5 uses HMLO.
+Partial R2 = share of the variance left by FF5 + D that D x X explains. R2 increase = R2(with) - R2(without D x X).
+HAC se with 21 lags; joint Wald tests with wild cluster (calendar month) bootstrap p-values; BH q-values across portfolios.
+Output: output/02_ols_vix/  (summary.md, appendix.md, results_by_portfolio.csv, joint_tests.csv, fig_forest_SMB.png)
+Usage: python src/s2_vix_ols.py [--B 999]
 """
 import argparse
 
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 from common import FACTORS, INTERACTIONS, load, out_dir, vix_dummy
 from vixols import bh_qvalues, fit, wald_equal, wald_zero
@@ -53,78 +56,112 @@ def boot_pvalue(Y, Xo, z, cl, mode, W_obs, B, seed=0):
     return (1 + (W >= W_obs).sum()) / (B + 1)
 
 
-def group_gamma(Y, f, D, w, idx_sort, idx_est):
-    """Sort portfolios on the calm-day loading b estimated on days idx_sort, estimate gamma on the other days idx_est."""
-    F = f[FACTORS].values
-    c1 = np.ones((len(f), 1))
-    base = np.column_stack([c1, F, D])
+def r2(Y, X):
+    e = Y - X @ np.linalg.lstsq(X, Y, rcond=None)[0]
+    return 1 - (e ** 2).sum(0) / ((Y - Y.mean(0)) ** 2).sum(0)
+
+
+def estimate(f, ex, D, w, B):
+    """Per-portfolio results and joint tests for one interaction."""
+    Y = ex.values
+    ff5 = np.column_stack([np.ones(len(f)), f[FACTORS].values])
+    base = np.column_stack([ff5, D])
     z = D * f[w].values
-    b = np.linalg.lstsq(np.column_stack([base, z])[idx_sort], Y[idx_sort], rcond=None)[0][1 + FACTORS.index(w)]
-    r = fit(Y[idx_est], base[idx_est], z[idx_est], LAGS)
-    return b, r["gamma"], r["se"]
+    r = fit(Y, base, z, LAGS)
+    full = np.column_stack([base, z])
+    b = r["B"][1 + FACTORS.index(w)]
+    # b + g and its se: same model with the regressor split into calm-day and high-VIX-day parts
+    split = base.copy()
+    split[:, 1 + FACTORS.index(w)] = (1 - D) * f[w].values
+    hi = fit(Y, split, z, LAGS)
+    names = [NAMES.get(c, c) for c in ex.columns]
+    tab = pd.DataFrame({"portfolio": names, "interaction": w, "calm": b, "gamma": r["gamma"], "se": r["se"], "t": r["t"],
+                        "q": bh_qvalues(r["p"]), "high": hi["gamma"], "high_se": hi["se"],
+                        "high_q": bh_qvalues(hi["p"]), "partial_R2_pct": 100 * r["partial_R2"],
+                        "R2_with": r2(Y, full), "R2_increase_pp": 100 * (r2(Y, full) - r2(Y, base))})
+    cl = f.index.to_period("M").astype(str).values
+    W0, We = wald_zero(r["gamma"], r["V"])[0], wald_equal(r["gamma"], r["V"])[0]
+    joint = {"interaction": w, "N": Y.shape[1], "wald_all_zero": W0, "p_all_zero": boot_pvalue(Y, base, z, cl, "zero", W0, B),
+             "wald_all_equal": We, "p_all_equal": boot_pvalue(Y, base, z, cl, "equal", We, B),
+             "n_|t|>1.96": int((np.abs(r["t"]) > 1.96).sum()), "n_q<0.10": int((tab.q < 0.10).sum()),
+             "mean_R2_FF5": r2(Y, ff5).mean(), "mean_R2_FF5_D": r2(Y, base).mean(), "mean_R2_with": tab.R2_with.mean(),
+             "mean_R2_increase_pp": tab.R2_increase_pp.mean(), "max_R2_increase_pp": tab.R2_increase_pp.max(),
+             "mean_partial_R2_pct": tab.partial_R2_pct.mean(), "max_partial_R2_pct": tab.partial_R2_pct.max()}
+    return tab, joint
+
+
+TESTS = ["interaction", "wald_all_zero", "p_all_zero", "wald_all_equal", "p_all_equal", "n_|t|>1.96", "n_q<0.10"]
+FIT = ["interaction", "mean_R2_FF5", "mean_R2_FF5_D", "mean_R2_with", "mean_R2_increase_pp", "max_R2_increase_pp",
+       "mean_partial_R2_pct", "max_partial_R2_pct"]
+COLS = ["portfolio", "calm", "gamma", "t", "q", "high", "high_q", "partial_R2_pct", "R2_increase_pp"]
+
+
+def md_table(df, cols, fmt=".3f"):
+    return df[cols].to_markdown(index=False, floatfmt=fmt)
+
+
+def blocks(tabs, joints, label, interactions, full_list=False):
+    out = [f"\n### {label}: joint tests\n" + md_table(joints, TESTS), f"\n### {label}: fit\n" + md_table(joints, FIT, ".4f")]
+    for w in interactions:
+        t = tabs[tabs.interaction == w].sort_values("gamma", ascending=False)
+        title = "all portfolios, ranked by change" if full_list else "portfolios with q < 0.10, ranked by change"
+        if not full_list:
+            t = t[t.q < 0.10]
+        out.append(f"\n### {label}, D x {w}: {title}\n" + (md_table(t, COLS) if len(t) else "None."))
+    return out
+
+
+def forest(t, path):
+    t = t.sort_values("gamma").reset_index(drop=True)
+    y, sig = np.arange(len(t)), (t.q < 0.10).values
+    fig, ax = plt.subplots(figsize=(7, 10))
+    ax.errorbar(t.gamma, y, xerr=1.96 * t.se, fmt="none", ecolor="#bbbbbb", lw=1)
+    ax.scatter(t.gamma[~sig], y[~sig], s=22, color="#777777", label="q ≥ 0.10")
+    ax.scatter(t.gamma[sig], y[sig], s=34, color="#c0392b", label="q < 0.10")
+    ax.axvline(0, color="k", lw=0.8)
+    ax.set_yticks(y)
+    ax.set_yticklabels(t.portfolio, fontsize=7)
+    ax.set_ylim(-1, len(t))
+    ax.set_xlabel("change in SMB loading on high-VIX days (γ), with 95% band")
+    ax.set_title("49 industries ranked by the change in SMB exposure", fontsize=10)
+    ax.legend(loc="lower right", fontsize=8)
+    plt.tight_layout()
+    plt.savefig(path, dpi=170)
+    plt.close()
 
 
 def main(B):
     out = out_dir("02_ols_vix")
     f, sets = load("daily")
     D = vix_dummy(f["VIX_lag1"], 25).values
-    F = f[FACTORS].values
-    base = np.column_stack([np.ones(len(f)), F, D])        # const, FF5, D (main effect)
-    cl = f.index.to_period("M").astype(str).values
-    yr = f.index.year.values
-    rows, joint, grp = [], [], []
-    for sname, ex in sets.items():
-        Y = ex.values
-        for w in INTERACTIONS:
-            z = D * f[w].values
-            r = fit(Y, base, z, LAGS)
-            beta = np.linalg.lstsq(np.column_stack([base, z]), Y, rcond=None)[0]
-            bw = beta[1 + FACTORS.index(w)]                # calm-day loading on w
-            q = bh_qvalues(r["p"])
-            tab = pd.DataFrame({"set": sname, "interaction": w, "portfolio": ex.columns, "alpha": beta[0],
-                                "beta_calm": bw, "gamma": r["gamma"], "beta_high": bw + r["gamma"], "se": r["se"], "t": r["t"],
-                                "p": r["p"], "q_BH": q, "partial_R2": r["partial_R2"], "d_adjR2": r["d_adj_R2"]})
-            rows.append(tab)
-            W0, d0, p0 = wald_zero(r["gamma"], r["V"])
-            We, de, pe = wald_equal(r["gamma"], r["V"])
-            pb0 = boot_pvalue(Y, base, z, cl, "zero", W0, B)
-            pbe = boot_pvalue(Y, base, z, cl, "equal", We, B)
-            sig = np.abs(r["t"]) > 1.96
-            joint.append({"set": sname, "interaction": w, "N": Y.shape[1], "wald_zero": W0, "df": d0, "p_asy": p0, "p_boot": pb0,
-                          "wald_equal": We, "df_eq": de, "p_eq_asy": pe, "p_eq_boot": pbe,
-                          "share_sig5": sig.mean(), "n_sig_pos": int((sig & (r["gamma"] > 0)).sum()),
-                          "n_sig_neg": int((sig & (r["gamma"] < 0)).sum()), "n_q10": int((q < 0.10).sum()),
-                          "mean_abs_t": np.abs(r["t"]).mean(), "mean_gamma": r["gamma"].mean(), "sd_gamma": r["gamma"].std(),
-                          "mean_abs_gamma": np.abs(r["gamma"]).mean(),
-                          "mean_d_adjR2": r["d_adj_R2"].mean(), "mean_partial_R2": r["partial_R2"].mean(),
-                          "max_partial_R2": r["partial_R2"].max()})
-            # terciles of calm loading, sorted on one half of the years, gamma estimated on the other half (and swapped)
-            even, odd = np.flatnonzero(yr % 2 == 0), np.flatnonzero(yr % 2 == 1)
-            gm = np.zeros((2, 3)); tm = np.zeros((2, 3)); bm = np.zeros((2, 3))
-            for k, (a, b_) in enumerate([(even, odd), (odd, even)]):
-                bsort, g_est, se_est = group_gamma(Y, f, D, w, a, b_)
-                gr = pd.qcut(pd.Series(bsort).rank(method="first"), 3, labels=False).values
-                for j in range(3):
-                    m = gr == j
-                    gm[k, j], bm[k, j] = g_est[m].mean(), bsort[m].mean()
-                    tm[k, j] = (g_est[m] / se_est[m]).mean()
-            for j, lab in enumerate(["low loading", "middle", "high loading"]):
-                grp.append({"set": sname, "interaction": w, "group (by calm loading)": lab,
-                            "mean_calm_loading": bm[:, j].mean(), "mean_gamma": gm[:, j].mean(), "mean_t": tm[:, j].mean()})
-            print(sname, w, f"Wald0 {W0:.1f} p_boot {pb0:.3f}; equal {We:.1f} p_boot {pbe:.3f}; share sig {sig.mean():.2f}; n_q10 {(q < 0.10).sum()}", flush=True)
-    G = pd.concat(rows)
-    G.round(5).to_csv(out / "gamma_by_portfolio.csv", index=False)
-    J = pd.DataFrame(joint)
-    J.round(5).to_csv(out / "joint_tests.csv", index=False)
-    pd.DataFrame(grp).round(5).to_csv(out / "group_by_loading.csv", index=False)
-    # cross-interaction correlation of gammas / t across portfolios
-    cc = []
-    for s in sets:
-        piv = G[G.set == s].pivot(index="portfolio", columns="interaction", values="gamma")
-        pt = G[G.set == s].pivot(index="portfolio", columns="interaction", values="t")
-        for a, b in [("SMB", "RMW"), ("SMB", "CMA"), ("RMW", "CMA")]:
-            cc.append({"set": s, "pair": f"{a} vs {b}", "corr_gamma": piv[a].corr(piv[b]), "corr_t": pt[a].corr(pt[b])})
-    pd.DataFrame(cc).round(4).to_csv(out / "gamma_cross_correlation.csv", index=False)
+    res = {}
+    for s, ex in sets.items():
+        pairs = [estimate(f, ex, D, w, B) for w in INTERACTIONS]
+        res[s] = (pd.concat([p[0] for p in pairs]), pd.DataFrame([p[1] for p in pairs]))
+        print(s, "done", flush=True)
+    pd.concat([t.assign(set=s) for s, (t, _) in res.items()]).round(5).to_csv(out / "results_by_portfolio.csv", index=False)
+    pd.concat([j.assign(set=s) for s, (_, j) in res.items()]).round(5).to_csv(out / "joint_tests.csv", index=False)
+    tabs, joints = res["Industry 49"]
+    smb = tabs[tabs.interaction == "SMB"]
+    forest(smb, out / "fig_forest_SMB.png")
+    info = (f"Daily, {f.index[0]:%Y-%m-%d} to {f.index[-1]:%Y-%m-%d}, T = {len(f)}; D = 1 on {int(D.sum())} days "
+            f"({100 * D.mean():.1f}%).")
+    key = ("Columns: calm = loading when D = 0; gamma = change; high = calm + gamma; q = BH-adjusted p-value; "
+           "partial_R2_pct and R2_increase_pp are in percent and percentage points. "
+           "p_all_zero / p_all_equal are wild cluster bootstrap p-values.")
+    md = ["# Step 2: OLS with D x SMB, 49 industries", info, "Model: r = a + b'FF5 + d D + g (D x SMB) + e. " + key,
+          "\n![forest](fig_forest_SMB.png)"]
+    md += blocks(smb, joints[joints.interaction == "SMB"], "49 industries", ["SMB"])
+    (out / "summary.md").write_text("\n".join(md) + "\n")
+    ap = ["# Step 2 appendix", info, key, "\n## A. 49 industries, D x SMB: full ranking",
+          md_table(smb.sort_values("gamma", ascending=False), COLS), "\n## B. 49 industries, D x RMW and D x CMA"]
+    rest = ["RMW", "CMA"]
+    ap += blocks(tabs[tabs.interaction.isin(rest)], joints[joints.interaction.isin(rest)], "49 industries", rest)
+    t25, j25 = res["Size/BM 25"]
+    ap += ["\n## C. 25 size x B/M portfolios (SMB exposure is partly built into these)"]
+    ap += blocks(t25, j25, "25 portfolios", INTERACTIONS)
+    (out / "appendix.md").write_text("\n".join(ap) + "\n")
+    print("\n".join(md))
 
 
 if __name__ == "__main__":

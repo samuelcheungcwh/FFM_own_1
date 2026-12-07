@@ -1,7 +1,0 @@
-set,pair,corr_gamma,corr_t
-Size/BM 25,SMB vs RMW,0.4087,0.3538
-Size/BM 25,SMB vs CMA,0.3978,0.3419
-Size/BM 25,RMW vs CMA,0.7457,0.7605
-Industry 49,SMB vs RMW,-0.3858,-0.2012
-Industry 49,SMB vs CMA,-0.1248,-0.134
-Industry 49,RMW vs CMA,0.6584,0.6165
