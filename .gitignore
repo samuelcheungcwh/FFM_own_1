@@ -11,3 +11,5 @@ data/raw
 output/archive/
 src/archive/
 output/*.log
+
+__pycache__/

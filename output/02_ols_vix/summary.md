@@ -1,32 +1,83 @@
-# Step 2: OLS with D x SMB, 49 industries
-Daily, 1990-01-03 to 2026-09-30, T = 9250; D = 1 on 1597 days (17.3%).
-Model: r = a + b'FF5 + d D + g (D x SMB) + e. Columns: calm = loading when D = 0; gamma = change; high = calm + gamma; q = BH-adjusted p-value; partial_R2_pct and R2_increase_pp are in percent and percentage points. p_all_zero / p_all_equal are wild cluster bootstrap p-values.
+# Step 2: OLS with a VIX regime interaction on SMB, 49 industries
 
-![forest](fig_forest_SMB.png)
+## Data
 
-### 49 industries: joint tests
-| interaction   |   wald_all_zero |   p_all_zero |   wald_all_equal |   p_all_equal |   n_|t|>1.96 |   n_q<0.10 |
-|:--------------|----------------:|-------------:|-----------------:|--------------:|-------------:|-----------:|
-| SMB           |         215.177 |        0.001 |          214.720 |         0.001 |           15 |         13 |
+| Item | Description |
+|---|---|
+| Portfolio returns | 49 industry portfolios (appendix: 25 size x B/M), value-weighted, daily, Kenneth French Data Library |
+| Factors and risk-free rate | Fama-French five factors, daily, same source |
+| VIX | Daily close, FRED series VIXCLS |
+| Sample | 1990-01-03 to 2026-09-30, T = 9250 trading days |
+| Dependent variable | Portfolio return minus the risk-free rate, in % per day |
+| High-VIX days | D = 1 on 1847 days (20.0% of the sample), cut-off c = 24.17 (80th percentile) |
 
-### 49 industries: fit
-| interaction   |   mean_R2_FF5 |   mean_R2_FF5_D |   mean_R2_with |   mean_R2_increase_pp |   max_R2_increase_pp |   mean_partial_R2_pct |   max_partial_R2_pct |
-|:--------------|--------------:|----------------:|---------------:|----------------------:|---------------------:|----------------------:|---------------------:|
-| SMB           |        0.5818 |          0.5819 |         0.5824 |                0.0515 |               0.4070 |                0.1324 |               0.8798 |
+## Model
 
-### 49 industries, D x SMB: portfolios with q < 0.10, ranked by change
-| portfolio              |   calm |   gamma |      t |     q |   high |   high_q |   partial_R2_pct |   R2_increase_pp |
-|:-----------------------|-------:|--------:|-------:|------:|-------:|---------:|-----------------:|-----------------:|
-| Entertainment          |  0.106 |   0.401 |  3.754 | 0.003 |  0.507 |    0.000 |            0.880 |            0.407 |
-| Textiles               |  0.807 |   0.376 |  4.067 | 0.002 |  1.183 |    0.000 |            0.799 |            0.354 |
-| Real Estate            |  0.757 |   0.263 |  3.692 | 0.003 |  1.020 |    0.000 |            0.638 |            0.213 |
-| Fabricated Products    |  0.990 |   0.220 |  2.588 | 0.052 |  1.210 |    0.000 |            0.199 |            0.095 |
-| Construction           |  0.593 |   0.214 |  3.661 | 0.003 |  0.808 |    0.000 |            0.307 |            0.112 |
-| Autos & Trucks         |  0.205 |   0.195 |  2.251 | 0.092 |  0.400 |    0.000 |            0.165 |            0.078 |
-| Apparel                |  0.430 |   0.188 |  2.963 | 0.021 |  0.618 |    0.000 |            0.323 |            0.124 |
-| Rubber & Plastics      |  0.385 |   0.180 |  3.647 | 0.003 |  0.566 |    0.000 |            0.430 |            0.157 |
-| Construction Materials |  0.530 |   0.138 |  2.267 | 0.092 |  0.668 |    0.000 |            0.311 |            0.073 |
-| Printing & Publishing  |  0.383 |   0.133 |  2.821 | 0.029 |  0.515 |    0.000 |            0.203 |            0.074 |
-| Transportation         |  0.340 |   0.099 |  2.441 | 0.072 |  0.439 |    0.000 |            0.153 |            0.044 |
-| Trading                |  0.172 |  -0.180 | -3.275 | 0.009 | -0.008 |    0.870 |            0.444 |            0.088 |
-| Coal                   |  0.914 |  -0.288 | -2.337 | 0.087 |  0.625 |    0.000 |            0.114 |            0.081 |
+For each portfolio $i$, estimated by OLS, one portfolio at a time:
+
+$$
+r_{it} = \alpha_i + \beta_i' F_t + \delta_i D_t + \gamma_i \left(D_t \times \mathrm{SMB}_t\right) + \varepsilon_{it},
+\qquad D_t = \mathbf{1}\left[\mathrm{VIX}_{t-1} > c\right]
+$$
+
+$$
+F_t = \left(\mathrm{MktRF}_t,\ \mathrm{SMB}_t,\ \mathrm{HMLO}_t,\ \mathrm{RMW}_t,\ \mathrm{CMA}_t\right)'
+$$
+
+- $r_{it}$ is the excess return. HMLO is HML orthogonalised on the other four factors, so the SMB loading differs from the standard FF5 loading; $\gamma_i$ does not.
+- $c$ is the 80th percentile of lagged VIX over the whole sample (value in the data table).
+- The SMB loading is $\beta_{i,SMB}$ on calm days and $\beta_{i,SMB} + \gamma_i$ on high-VIX days.
+- VIX is lagged one day, so the regime is known before the return is realised.
+
+## Joint tests across the 49 industries
+
+$$H_0^{\text{zero}}: \gamma_1 = \cdots = \gamma_N = 0 \qquad H_0^{\text{equal}}: \gamma_1 = \cdots = \gamma_N$$
+
+| Interaction   | Null hypothesis   |   Wald statistic |   Restrictions |   Bootstrap p | At 5%   |
+|:--------------|:------------------|-----------------:|---------------:|--------------:|:--------|
+| D x SMB       | all γ = 0         |          249.000 |             49 |         0.001 | reject  |
+| D x SMB       | all γ equal       |          236.900 |             48 |         0.001 | reject  |
+
+Wald statistics use the HAC covariance across all portfolios. p-values come from a wild cluster bootstrap (clusters = calendar months, 999 draws).
+
+| Interaction   |   Portfolios |   Significant one at a time (t above 1.96 in size) |   Still significant after adjustment (q < 0.10) |
+|:--------------|-------------:|---------------------------------------------------:|------------------------------------------------:|
+| D x SMB       |           49 |                                                 14 |                                              11 |
+
+## Model fit
+
+| Interaction   |   Mean R² FF5 |   Mean R² FF5+D |   Mean R² with interaction |   Mean ΔR² (pp) |   Max ΔR² (pp) |   Mean partial R² (%) |   Max partial R² (%) |
+|:--------------|--------------:|----------------:|---------------------------:|----------------:|---------------:|----------------------:|---------------------:|
+| SMB           |        0.5818 |          0.5819 |                     0.5823 |          0.0437 |         0.3649 |                0.1133 |               0.7887 |
+
+## 10 industries with the largest change in SMB exposure
+
+Ranked by the size of γ, either sign. All 49 are in `appendix.md`.
+
+| Portfolio           |   Calm loading |   Change γ |   t (γ) |   q (γ) |   High-VIX loading |   q (high) |   Partial R² (%) |   ΔR² (pp) |
+|:--------------------|---------------:|-----------:|--------:|--------:|-------------------:|-----------:|-----------------:|-----------:|
+| Entertainment       |          0.102 |      0.370 |   3.664 |   0.006 |              0.472 |      0.000 |            0.789 |      0.365 |
+| Coal                |          0.926 |     -0.290 |  -2.439 |   0.072 |              0.636 |      0.000 |            0.121 |      0.086 |
+| Textiles            |          0.826 |      0.286 |   3.103 |   0.019 |              1.113 |      0.000 |            0.487 |      0.216 |
+| Precious Metals     |          0.360 |     -0.242 |  -1.454 |   0.350 |              0.118 |      0.495 |            0.083 |      0.080 |
+| Real Estate         |          0.764 |      0.217 |   3.114 |   0.019 |              0.981 |      0.000 |            0.455 |      0.152 |
+| Trading             |          0.193 |     -0.216 |  -4.606 |   0.000 |             -0.023 |      0.636 |            0.669 |      0.133 |
+| Fabricated Products |          0.983 |      0.216 |   2.721 |   0.045 |              1.199 |      0.000 |            0.202 |      0.096 |
+| Agriculture         |          0.375 |     -0.162 |  -2.104 |   0.135 |              0.213 |      0.005 |            0.132 |      0.088 |
+| Apparel             |          0.435 |      0.156 |   2.617 |   0.054 |              0.590 |      0.000 |            0.232 |      0.089 |
+| Rubber & Plastics   |          0.388 |      0.155 |   3.271 |   0.017 |              0.543 |      0.000 |            0.333 |      0.122 |
+
+**How to read the columns**
+
+| Column | Meaning |
+|---|---|
+| Calm loading | $\beta_{i,X}$: loading on factor $X$ when $D_t = 0$ |
+| Change γ | $\gamma_i$: how much the loading changes when $D_t = 1$ |
+| t (γ) | t statistic of $\gamma_i$, HAC standard errors with 21 lags |
+| q (γ) | p-value of $H_0: \gamma_i = 0$, Benjamini-Hochberg adjusted across portfolios |
+| High-VIX loading | $\beta_{i,X} + \gamma_i$: loading when $D_t = 1$ |
+| q (high) | Adjusted p-value of $H_0: \beta_{i,X} + \gamma_i = 0$, that is, whether the high-VIX loading itself is zero. It does **not** test the change |
+| Partial R² (%) | Share of the variance left by FF5 + D that the interaction explains |
+| ΔR² (pp) | Rise in R² from adding the interaction, in percentage points |
+
+![10 largest changes in SMB exposure](fig_forest_SMB.png)

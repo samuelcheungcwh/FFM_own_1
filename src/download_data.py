@@ -18,13 +18,10 @@ FILES = {
     # monthly
     "F-F_Research_Data_5_Factors_2x3.csv": "F-F_Research_Data_5_Factors_2x3_CSV.zip",
     "25_Portfolios_5x5.csv": "25_Portfolios_5x5_CSV.zip",
-    "12_Industry_Portfolios.csv": "12_Industry_Portfolios_CSV.zip",
     "49_Industry_Portfolios.csv": "49_Industry_Portfolios_CSV.zip",
-    "Portfolios_Formed_on_E-P.csv": "Portfolios_Formed_on_E-P_CSV.zip",
-    # daily (E/P portfolios are not published at daily frequency)
+    # daily
     "F-F_Research_Data_5_Factors_2x3_daily.csv": "F-F_Research_Data_5_Factors_2x3_daily_CSV.zip",
     "25_Portfolios_5x5_Daily.csv": "25_Portfolios_5x5_Daily_CSV.zip",
-    "12_Industry_Portfolios_Daily.csv": "12_Industry_Portfolios_daily_CSV.zip",
     "49_Industry_Portfolios_Daily.csv": "49_Industry_Portfolios_daily_CSV.zip",
 }
 

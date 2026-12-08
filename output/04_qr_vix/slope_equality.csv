@@ -1,0 +1,148 @@
+coefficient,industry,wald,q
+Calm-day SMB slope β,Agriculture,4.156,0.57411
+Calm-day SMB slope β,Food Products,13.86921,0.09462
+Calm-day SMB slope β,Candy & Soda,13.29566,0.0972
+Calm-day SMB slope β,Beer & Liquor,11.88968,0.12557
+Calm-day SMB slope β,Tobacco,2.53288,0.73979
+Calm-day SMB slope β,Recreation,8.47598,0.23158
+Calm-day SMB slope β,Entertainment,2.39072,0.73979
+Calm-day SMB slope β,Printing & Publishing,4.69304,0.55226
+Calm-day SMB slope β,Consumer Goods,8.62705,0.23158
+Calm-day SMB slope β,Apparel,16.63639,0.05571
+Calm-day SMB slope β,Healthcare,1.8361,0.78183
+Calm-day SMB slope β,Medical Equipment,8.8976,0.23158
+Calm-day SMB slope β,Pharmaceuticals,8.9982,0.23158
+Calm-day SMB slope β,Chemicals,3.63181,0.62355
+Calm-day SMB slope β,Rubber & Plastics,5.19668,0.54877
+Calm-day SMB slope β,Textiles,12.12212,0.12557
+Calm-day SMB slope β,Construction Materials,7.84483,0.25127
+Calm-day SMB slope β,Construction,7.05479,0.3259
+Calm-day SMB slope β,Steel Works,8.60754,0.23158
+Calm-day SMB slope β,Fabricated Products,2.93536,0.69666
+Calm-day SMB slope β,Machinery,5.07203,0.54877
+Calm-day SMB slope β,Electrical Equipment,2.12766,0.75026
+Calm-day SMB slope β,Autos & Trucks,6.16139,0.4373
+Calm-day SMB slope β,Aircraft,3.73032,0.62122
+Calm-day SMB slope β,Shipbuilding & Rail Equip.,8.71487,0.23158
+Calm-day SMB slope β,Defense,3.23825,0.65179
+Calm-day SMB slope β,Precious Metals,2.08769,0.75026
+Calm-day SMB slope β,Metal Mining,5.41479,0.54877
+Calm-day SMB slope β,Coal,5.13226,0.54877
+Calm-day SMB slope β,Petroleum & Gas,4.68533,0.55226
+Calm-day SMB slope β,Utilities,2.39612,0.73979
+Calm-day SMB slope β,Communication,3.49393,0.63409
+Calm-day SMB slope β,Personal Services,2.14118,0.75026
+Calm-day SMB slope β,Business Services,4.62445,0.55226
+Calm-day SMB slope β,Computers,9.43481,0.23158
+Calm-day SMB slope β,Software,11.60982,0.12557
+Calm-day SMB slope β,Electronic Equipment,4.37227,0.56581
+Calm-day SMB slope β,Measuring & Control Equip.,4.8142,0.55226
+Calm-day SMB slope β,Business Supplies,2.6948,0.72917
+Calm-day SMB slope β,Shipping Containers,4.53755,0.55226
+Calm-day SMB slope β,Transportation,4.08271,0.57411
+Calm-day SMB slope β,Wholesale,3.35187,0.64571
+Calm-day SMB slope β,Retail,1.20065,0.87799
+Calm-day SMB slope β,Restaurants & Hotels,8.11904,0.25127
+Calm-day SMB slope β,Banking,4.05688,0.57411
+Calm-day SMB slope β,Insurance,7.90171,0.25127
+Calm-day SMB slope β,Real Estate,8.92058,0.23158
+Calm-day SMB slope β,Trading,13.90176,0.09462
+Calm-day SMB slope β,Other,20.26522,0.02169
+High-VIX shift γ,Agriculture,5.40182,0.75325
+High-VIX shift γ,Food Products,9.38249,0.51174
+High-VIX shift γ,Candy & Soda,8.15403,0.60267
+High-VIX shift γ,Beer & Liquor,8.40305,0.60267
+High-VIX shift γ,Tobacco,3.91117,0.78807
+High-VIX shift γ,Recreation,1.10767,0.98162
+High-VIX shift γ,Entertainment,10.92609,0.33574
+High-VIX shift γ,Printing & Publishing,2.58242,0.88192
+High-VIX shift γ,Consumer Goods,3.22068,0.84448
+High-VIX shift γ,Apparel,1.35236,0.98162
+High-VIX shift γ,Healthcare,3.41993,0.84448
+High-VIX shift γ,Medical Equipment,5.23001,0.75325
+High-VIX shift γ,Pharmaceuticals,4.28395,0.75325
+High-VIX shift γ,Chemicals,6.18006,0.75325
+High-VIX shift γ,Rubber & Plastics,4.47341,0.75325
+High-VIX shift γ,Textiles,0.41033,0.98162
+High-VIX shift γ,Construction Materials,2.29028,0.9039
+High-VIX shift γ,Construction,5.47028,0.75325
+High-VIX shift γ,Steel Works,0.52119,0.98162
+High-VIX shift γ,Fabricated Products,0.697,0.98162
+High-VIX shift γ,Machinery,2.65343,0.88192
+High-VIX shift γ,Electrical Equipment,4.87945,0.75325
+High-VIX shift γ,Autos & Trucks,2.69463,0.88192
+High-VIX shift γ,Aircraft,3.20572,0.84448
+High-VIX shift γ,Shipbuilding & Rail Equip.,16.28769,0.06508
+High-VIX shift γ,Defense,0.86913,0.98162
+High-VIX shift γ,Precious Metals,5.12294,0.75325
+High-VIX shift γ,Metal Mining,3.99232,0.78807
+High-VIX shift γ,Coal,6.85944,0.75325
+High-VIX shift γ,Petroleum & Gas,5.50762,0.75325
+High-VIX shift γ,Utilities,1.54012,0.98162
+High-VIX shift γ,Communication,0.87366,0.98162
+High-VIX shift γ,Personal Services,0.96636,0.98162
+High-VIX shift γ,Business Services,4.90379,0.75325
+High-VIX shift γ,Computers,4.64677,0.75325
+High-VIX shift γ,Software,1.10597,0.98162
+High-VIX shift γ,Electronic Equipment,2.07815,0.93021
+High-VIX shift γ,Measuring & Control Equip.,5.59294,0.75325
+High-VIX shift γ,Business Supplies,3.28099,0.84448
+High-VIX shift γ,Shipping Containers,4.39189,0.75325
+High-VIX shift γ,Transportation,0.46067,0.98162
+High-VIX shift γ,Wholesale,2.33409,0.9039
+High-VIX shift γ,Retail,3.0294,0.84666
+High-VIX shift γ,Restaurants & Hotels,3.14253,0.84448
+High-VIX shift γ,Banking,4.47268,0.75325
+High-VIX shift γ,Insurance,4.47366,0.75325
+High-VIX shift γ,Real Estate,5.53036,0.75325
+High-VIX shift γ,Trading,17.75135,0.06508
+High-VIX shift γ,Other,11.20113,0.33574
+High-VIX SMB slope β + γ,Agriculture,2.93764,0.94111
+High-VIX SMB slope β + γ,Food Products,3.68281,0.94111
+High-VIX SMB slope β + γ,Candy & Soda,4.61289,0.94111
+High-VIX SMB slope β + γ,Beer & Liquor,23.85192,0.00419
+High-VIX SMB slope β + γ,Tobacco,3.54379,0.94111
+High-VIX SMB slope β + γ,Recreation,0.90577,0.98494
+High-VIX SMB slope β + γ,Entertainment,11.13059,0.49944
+High-VIX SMB slope β + γ,Printing & Publishing,1.09006,0.98494
+High-VIX SMB slope β + γ,Consumer Goods,1.374,0.98494
+High-VIX SMB slope β + γ,Apparel,0.75218,0.98494
+High-VIX SMB slope β + γ,Healthcare,2.68853,0.94477
+High-VIX SMB slope β + γ,Medical Equipment,4.8698,0.94111
+High-VIX SMB slope β + γ,Pharmaceuticals,3.16659,0.94111
+High-VIX SMB slope β + γ,Chemicals,3.14166,0.94111
+High-VIX SMB slope β + γ,Rubber & Plastics,1.75533,0.98494
+High-VIX SMB slope β + γ,Textiles,2.23769,0.95264
+High-VIX SMB slope β + γ,Construction Materials,1.24242,0.98494
+High-VIX SMB slope β + γ,Construction,2.19524,0.95264
+High-VIX SMB slope β + γ,Steel Works,1.86289,0.98494
+High-VIX SMB slope β + γ,Fabricated Products,0.79934,0.98494
+High-VIX SMB slope β + γ,Machinery,4.23024,0.94111
+High-VIX SMB slope β + γ,Electrical Equipment,4.76183,0.94111
+High-VIX SMB slope β + γ,Autos & Trucks,3.48652,0.94111
+High-VIX SMB slope β + γ,Aircraft,2.64902,0.94477
+High-VIX SMB slope β + γ,Shipbuilding & Rail Equip.,9.06603,0.58281
+High-VIX SMB slope β + γ,Defense,0.30068,0.98977
+High-VIX SMB slope β + γ,Precious Metals,3.99215,0.94111
+High-VIX SMB slope β + γ,Metal Mining,3.43048,0.94111
+High-VIX SMB slope β + γ,Coal,4.33951,0.94111
+High-VIX SMB slope β + γ,Petroleum & Gas,5.94428,0.94111
+High-VIX SMB slope β + γ,Utilities,3.19876,0.94111
+High-VIX SMB slope β + γ,Communication,1.37995,0.98494
+High-VIX SMB slope β + γ,Personal Services,1.01117,0.98494
+High-VIX SMB slope β + γ,Business Services,3.72206,0.94111
+High-VIX SMB slope β + γ,Computers,7.51927,0.90538
+High-VIX SMB slope β + γ,Software,4.21242,0.94111
+High-VIX SMB slope β + γ,Electronic Equipment,2.89123,0.94111
+High-VIX SMB slope β + γ,Measuring & Control Equip.,5.02182,0.94111
+High-VIX SMB slope β + γ,Business Supplies,3.0848,0.94111
+High-VIX SMB slope β + γ,Shipping Containers,4.31913,0.94111
+High-VIX SMB slope β + γ,Transportation,2.38172,0.95264
+High-VIX SMB slope β + γ,Wholesale,1.51934,0.98494
+High-VIX SMB slope β + γ,Retail,2.54679,0.94477
+High-VIX SMB slope β + γ,Restaurants & Hotels,0.33549,0.98977
+High-VIX SMB slope β + γ,Banking,2.98004,0.94111
+High-VIX SMB slope β + γ,Insurance,10.66661,0.49944
+High-VIX SMB slope β + γ,Real Estate,3.40234,0.94111
+High-VIX SMB slope β + γ,Trading,9.94644,0.50641
+High-VIX SMB slope β + γ,Other,3.57429,0.94111

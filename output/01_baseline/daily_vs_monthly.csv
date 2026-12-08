@@ -1,0 +1,3 @@
+set,return_corr_mean,return_corr_min,alpha_corr
+Size/BM 25,0.99996,0.99984,0.94656
+Industry 49,0.99987,0.99781,0.95566

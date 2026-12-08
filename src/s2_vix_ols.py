@@ -1,6 +1,6 @@
 """Step 2: daily OLS with a VIX regime interaction, portfolio by portfolio.
 
-    r_it = a_i + b_i'FF5_t + d_i D_t + g_i D_t X_t + e_it,     D_t = 1[VIX(t-1) > 25]
+    r_it = a_i + b_i'FF5_t + d_i D_t + g_i D_t X_t + e_it,     D_t = 1[VIX(t-1) > 80th percentile]
 Main: 49 industries, X = SMB. Appendix: RMW and CMA (one interaction at a time) and the 25 size x B/M portfolios.
 SMB-type loading is b_X on calm days and b_X + g on high-VIX days. FF5 uses HMLO.
 Partial R2 = share of the variance left by FF5 + D that D x X explains. R2 increase = R2(with) - R2(without D x X).
@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from common import FACTORS, INTERACTIONS, load, out_dir, vix_dummy
+from common import FACTORS, INTERACTIONS, base_threshold, load, out_dir, vix_dummy
 from vixols import bh_qvalues, fit, wald_equal, wald_zero
 
 LAGS = 21
@@ -90,41 +90,116 @@ def estimate(f, ex, D, w, B):
     return tab, joint
 
 
-TESTS = ["interaction", "wald_all_zero", "p_all_zero", "wald_all_equal", "p_all_equal", "n_|t|>1.96", "n_q<0.10"]
-FIT = ["interaction", "mean_R2_FF5", "mean_R2_FF5_D", "mean_R2_with", "mean_R2_increase_pp", "max_R2_increase_pp",
-       "mean_partial_R2_pct", "max_partial_R2_pct"]
-COLS = ["portfolio", "calm", "gamma", "t", "q", "high", "high_q", "partial_R2_pct", "R2_increase_pp"]
+COLS = {"portfolio": "Portfolio", "calm": "Calm loading", "gamma": "Change γ", "t": "t (γ)", "q": "q (γ)",
+        "high": "High-VIX loading", "high_q": "q (high)", "partial_R2_pct": "Partial R² (%)", "R2_increase_pp": "ΔR² (pp)"}
+
+DATA = """## Data
+
+| Item | Description |
+|---|---|
+| Portfolio returns | 49 industry portfolios (appendix: 25 size x B/M), value-weighted, daily, Kenneth French Data Library |
+| Factors and risk-free rate | Fama-French five factors, daily, same source |
+| VIX | Daily close, FRED series VIXCLS |
+| Sample | {start} to {end}, T = {T} trading days |
+| Dependent variable | Portfolio return minus the risk-free rate, in % per day |
+| High-VIX days | D = 1 on {days} days ({share:.1f}% of the sample), cut-off c = {cut:.2f} (80th percentile) |
+"""
+
+MODEL = r"""## Model
+
+For each portfolio $i$, estimated by OLS, one portfolio at a time:
+
+$$
+r_{{it}} = \alpha_i + \beta_i' F_t + \delta_i D_t + \gamma_i \left(D_t \times {x}_t\right) + \varepsilon_{{it}},
+\qquad D_t = \mathbf{{1}}\left[\mathrm{{VIX}}_{{t-1}} > c\right]
+$$
+
+$$
+F_t = \left(\mathrm{{MktRF}}_t,\ \mathrm{{SMB}}_t,\ \mathrm{{HMLO}}_t,\ \mathrm{{RMW}}_t,\ \mathrm{{CMA}}_t\right)'
+$$
+
+- $r_{{it}}$ is the excess return. HMLO is HML orthogonalised on the other four factors, so the {name} loading differs from the standard FF5 loading; $\gamma_i$ does not.
+- $c$ is the 80th percentile of lagged VIX over the whole sample (value in the data table).
+- The {name} loading is $\beta_{{i,{name}}}$ on calm days and $\beta_{{i,{name}}} + \gamma_i$ on high-VIX days.
+- VIX is lagged one day, so the regime is known before the return is realised.
+"""
+
+KEY = r"""**How to read the columns**
+
+| Column | Meaning |
+|---|---|
+| Calm loading | $\beta_{i,X}$: loading on factor $X$ when $D_t = 0$ |
+| Change γ | $\gamma_i$: how much the loading changes when $D_t = 1$ |
+| t (γ) | t statistic of $\gamma_i$, HAC standard errors with 21 lags |
+| q (γ) | p-value of $H_0: \gamma_i = 0$, Benjamini-Hochberg adjusted across portfolios |
+| High-VIX loading | $\beta_{i,X} + \gamma_i$: loading when $D_t = 1$ |
+| q (high) | Adjusted p-value of $H_0: \beta_{i,X} + \gamma_i = 0$, that is, whether the high-VIX loading itself is zero. It does **not** test the change |
+| Partial R² (%) | Share of the variance left by FF5 + D that the interaction explains |
+| ΔR² (pp) | Rise in R² from adding the interaction, in percentage points |
+"""
 
 
-def md_table(df, cols, fmt=".3f"):
-    return df[cols].to_markdown(index=False, floatfmt=fmt)
+def md_table(df, fmt=".3f"):
+    return df.to_markdown(index=False, floatfmt=fmt)
 
 
-def blocks(tabs, joints, label, interactions, full_list=False):
-    out = [f"\n### {label}: joint tests\n" + md_table(joints, TESTS), f"\n### {label}: fit\n" + md_table(joints, FIT, ".4f")]
+def portfolio_table(t):
+    return md_table(t[list(COLS)].rename(columns=COLS))
+
+
+def joint_block(joints):
+    """Joint tests written as hypotheses, one row per interaction and null."""
+    rows = []
+    for _, j in joints.iterrows():
+        for null, key, df in [("all γ = 0", "zero", int(j.N)), ("all γ equal", "equal", int(j.N) - 1)]:
+            rows.append({"Interaction": f"D x {j.interaction}", "Null hypothesis": null,
+                         "Wald statistic": f"{j[f'wald_all_{key}']:.1f}", "Restrictions": df,
+                         "Bootstrap p": f"{j[f'p_all_{key}']:.3f}",
+                         "At 5%": "reject" if j[f"p_all_{key}"] < 0.05 else "fail to reject"})
+    counts = pd.DataFrame({"Interaction": "D x " + joints.interaction, "Portfolios": joints.N,
+                           "Significant one at a time (t above 1.96 in size)": joints["n_|t|>1.96"],
+                           "Still significant after adjustment (q < 0.10)": joints["n_q<0.10"]})
+    return "\n".join([
+        r"$$H_0^{\text{zero}}: \gamma_1 = \cdots = \gamma_N = 0 \qquad H_0^{\text{equal}}: \gamma_1 = \cdots = \gamma_N$$", "",
+        md_table(pd.DataFrame(rows)), "",
+        "Wald statistics use the HAC covariance across all portfolios. p-values come from a wild cluster bootstrap "
+        "(clusters = calendar months, 999 draws).", "", md_table(counts)])
+
+
+def fit_block(joints):
+    t = joints[["interaction", "mean_R2_FF5", "mean_R2_FF5_D", "mean_R2_with", "mean_R2_increase_pp",
+                "max_R2_increase_pp", "mean_partial_R2_pct", "max_partial_R2_pct"]]
+    t.columns = ["Interaction", "Mean R² FF5", "Mean R² FF5+D", "Mean R² with interaction", "Mean ΔR² (pp)",
+                 "Max ΔR² (pp)", "Mean partial R² (%)", "Max partial R² (%)"]
+    return md_table(t, ".4f")
+
+
+def blocks(tabs, joints, label, interactions):
+    out = [f"\n### {label}: joint tests\n\n" + joint_block(joints), f"\n### {label}: fit\n\n" + fit_block(joints)]
     for w in interactions:
-        t = tabs[tabs.interaction == w].sort_values("gamma", ascending=False)
-        title = "all portfolios, ranked by change" if full_list else "portfolios with q < 0.10, ranked by change"
-        if not full_list:
-            t = t[t.q < 0.10]
-        out.append(f"\n### {label}, D x {w}: {title}\n" + (md_table(t, COLS) if len(t) else "None."))
+        t = tabs[(tabs.interaction == w) & (tabs.q < 0.10)].sort_values("gamma", ascending=False)
+        out.append(f"\n### {label}, D x {w}: portfolios with q < 0.10, ranked by change\n\n"
+                   + (portfolio_table(t) if len(t) else "None."))
     return out
 
 
+def top_changes(t, n=10):
+    """The n portfolios with the largest change in absolute value, largest first."""
+    return t.reindex(t.gamma.abs().sort_values(ascending=False).index).head(n)
+
+
 def forest(t, path):
-    t = t.sort_values("gamma").reset_index(drop=True)
+    t = top_changes(t).iloc[::-1].reset_index(drop=True)
     y, sig = np.arange(len(t)), (t.q < 0.10).values
-    fig, ax = plt.subplots(figsize=(7, 10))
-    ax.errorbar(t.gamma, y, xerr=1.96 * t.se, fmt="none", ecolor="#bbbbbb", lw=1)
-    ax.scatter(t.gamma[~sig], y[~sig], s=22, color="#777777", label="q ≥ 0.10")
-    ax.scatter(t.gamma[sig], y[sig], s=34, color="#c0392b", label="q < 0.10")
+    fig, ax = plt.subplots(figsize=(7.5, 10))
+    ax.errorbar(t.gamma, y, xerr=1.96 * t.se, fmt="none", ecolor="#999999", lw=1)
+    ax.scatter(t.gamma[sig], y[sig], color="#c0392b", zorder=3, label="q < 0.10")
+    ax.scatter(t.gamma[~sig], y[~sig], facecolors="white", edgecolors="#555555", zorder=3, label="q ≥ 0.10")
     ax.axvline(0, color="k", lw=0.8)
-    ax.set_yticks(y)
-    ax.set_yticklabels(t.portfolio, fontsize=7)
-    ax.set_ylim(-1, len(t))
-    ax.set_xlabel("change in SMB loading on high-VIX days (γ), with 95% band")
-    ax.set_title("49 industries ranked by the change in SMB exposure", fontsize=10)
-    ax.legend(loc="lower right", fontsize=8)
+    ax.set_yticks(y, t.portfolio)
+    ax.set_xlabel("change in SMB loading on high-VIX days (γ), with 95% interval")
+    ax.set_title("10 industries with the largest change in SMB exposure", fontsize=10)
+    ax.legend(loc="lower left", fontsize=8)
     plt.tight_layout()
     plt.savefig(path, dpi=170)
     plt.close()
@@ -133,7 +208,8 @@ def forest(t, path):
 def main(B):
     out = out_dir("02_ols_vix")
     f, sets = load("daily")
-    D = vix_dummy(f["VIX_lag1"], 25).values
+    cut = base_threshold(f["VIX_lag1"])
+    D = vix_dummy(f["VIX_lag1"], cut).values
     res = {}
     for s, ex in sets.items():
         pairs = [estimate(f, ex, D, w, B) for w in INTERACTIONS]
@@ -142,23 +218,27 @@ def main(B):
     pd.concat([t.assign(set=s) for s, (t, _) in res.items()]).round(5).to_csv(out / "results_by_portfolio.csv", index=False)
     pd.concat([j.assign(set=s) for s, (_, j) in res.items()]).round(5).to_csv(out / "joint_tests.csv", index=False)
     tabs, joints = res["Industry 49"]
-    smb = tabs[tabs.interaction == "SMB"]
+    smb, j_smb = tabs[tabs.interaction == "SMB"], joints[joints.interaction == "SMB"]
     forest(smb, out / "fig_forest_SMB.png")
-    info = (f"Daily, {f.index[0]:%Y-%m-%d} to {f.index[-1]:%Y-%m-%d}, T = {len(f)}; D = 1 on {int(D.sum())} days "
-            f"({100 * D.mean():.1f}%).")
-    key = ("Columns: calm = loading when D = 0; gamma = change; high = calm + gamma; q = BH-adjusted p-value; "
-           "partial_R2_pct and R2_increase_pp are in percent and percentage points. "
-           "p_all_zero / p_all_equal are wild cluster bootstrap p-values.")
-    md = ["# Step 2: OLS with D x SMB, 49 industries", info, "Model: r = a + b'FF5 + d D + g (D x SMB) + e. " + key,
-          "\n![forest](fig_forest_SMB.png)"]
-    md += blocks(smb, joints[joints.interaction == "SMB"], "49 industries", ["SMB"])
+    data = DATA.format(start=f"{f.index[0]:%Y-%m-%d}", end=f"{f.index[-1]:%Y-%m-%d}", T=len(f), days=int(D.sum()),
+                       share=100 * D.mean(), cut=cut)
+    md = ["# Step 2: OLS with a VIX regime interaction on SMB, 49 industries\n", data,
+          MODEL.format(x=r"\mathrm{SMB}", name="SMB"),
+          "## Joint tests across the 49 industries\n", joint_block(j_smb),
+          "\n## Model fit\n", fit_block(j_smb),
+          "\n## 10 industries with the largest change in SMB exposure\n",
+          "Ranked by the size of γ, either sign. All 49 are in `appendix.md`.\n", portfolio_table(top_changes(smb)), "",
+          KEY, "![10 largest changes in SMB exposure](fig_forest_SMB.png)"]
     (out / "summary.md").write_text("\n".join(md) + "\n")
-    ap = ["# Step 2 appendix", info, key, "\n## A. 49 industries, D x SMB: full ranking",
-          md_table(smb.sort_values("gamma", ascending=False), COLS), "\n## B. 49 industries, D x RMW and D x CMA"]
+    ap = ["# Step 2 appendix\n", data, KEY,
+          "## A. 49 industries, D x SMB: full ranking\n", portfolio_table(smb.sort_values("gamma", ascending=False)),
+          "\n## B. 49 industries, D x RMW and D x CMA (one interaction at a time)\n",
+          MODEL.format(x="X", name="X") + "\nwith $X \\in \\{\\mathrm{RMW}, \\mathrm{CMA}\\}$."]
     rest = ["RMW", "CMA"]
     ap += blocks(tabs[tabs.interaction.isin(rest)], joints[joints.interaction.isin(rest)], "49 industries", rest)
     t25, j25 = res["Size/BM 25"]
-    ap += ["\n## C. 25 size x B/M portfolios (SMB exposure is partly built into these)"]
+    ap += ["\n## C. 25 size x B/M portfolios (SMB exposure is partly built into these)\n",
+           "Same model, with $X \\in \\{\\mathrm{SMB}, \\mathrm{RMW}, \\mathrm{CMA}\\}$."]
     ap += blocks(t25, j25, "25 portfolios", INTERACTIONS)
     (out / "appendix.md").write_text("\n".join(ap) + "\n")
     print("\n".join(md))

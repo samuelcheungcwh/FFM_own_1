@@ -1,25 +1,12 @@
-from pathlib import Path
+"""Monthly FF5 on the 25 size x B/M portfolios, 1990-01 to 2026-09 (quick look; step 1 is the full version)."""
 import pandas as pd
 import statsmodels.api as sm
 
-ROOT = Path(__file__).resolve().parents[1]
-factors = pd.read_csv(ROOT / "data/processed/five_factors.csv", index_col=0, parse_dates=True)
-returns = pd.read_csv(ROOT / "data/processed/return_25.csv", index_col=0, parse_dates=True)
+from common import FACTORS, load
 
-# Set up variables
-rf = factors["RF"]
-X = {name: factors[name] for name in ["Mkt-RF", "SMB", "HML", "RMW", "CMA"]}
-X = sm.add_constant(pd.DataFrame(X))
-
-# set up regression model
+factors, sets = load("monthly")
+returns = sets["Size/BM 25"]          # already in excess of the risk-free rate
 results = {}
-for portfolio in returns.columns:
-    y = returns[portfolio] - rf
-    model = sm.OLS(y,X).fit()
-    row = model.params.rename(lambda k: "alpha" if k == "const" else k).to_dict()
-    row["t(alpha)"] = model.tvalues["const"]
-    row["R2"] = model.rsquared
-    results[portfolio] = row
 
 def stars(p):
     if p < 0.01:
@@ -31,17 +18,19 @@ def stars(p):
     else:
         return ""
 
+# FF5 (HMLO in place of HML), Newey-West standard errors with 6 lags
+X = sm.add_constant(factors[FACTORS])
 for portfolio in returns.columns:
-    y = returns[portfolio] - rf
-    model = sm.OLS(y, X).fit(cov_type="HAC", cov_kwds={"maxlags": 6})
-
+    model = sm.OLS(returns[portfolio], X).fit(cov_type="HAC", cov_kwds={"maxlags": 6})
     row = model.params.rename(lambda k: "alpha" if k == "const" else k).to_dict()
     row["p_alpha"] = model.pvalues["const"]
-    row["significance"] = stars(row["p(alpha)"])
+    row["significance"] = stars(row["p_alpha"])
     row["R2"] = model.rsquared
     results[portfolio] = row
 
 # present results in a table
-table = pd.DataFrame(results).T.round(3)
+table = pd.DataFrame(results).T
+num = table.columns.drop("significance")
+table[num] = table[num].astype(float).round(3)
 print(table.to_string())
 print(f"Average R2: {table['R2'].mean():.3f}")

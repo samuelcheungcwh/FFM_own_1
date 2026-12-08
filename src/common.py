@@ -1,6 +1,8 @@
 """Shared data loading and helpers. Sample 1990-01 to 2026-09; test assets: 25 size x B/M, 49 industries.
 
-VIX regime: D_t = 1[VIX_{t-1} > threshold], VIX_{t-1} = previous trading day's close (no look-ahead).
+VIX regime: D_t = 1[VIX_{t-1} > c], VIX_{t-1} = previous close, so the day's regime is known before its return.
+Baseline c = 80th percentile of VIX_{t-1} over the whole sample (the cut-off itself is therefore in-sample).
+Fixed cut-offs 25 and 30 and mean + 1 SD are robustness checks (s5_tables.py).
 """
 from pathlib import Path
 
@@ -16,6 +18,7 @@ OUT = ROOT / "output"
 FACTORS = ["Mkt-RF", "SMB", "HMLO", "RMW", "CMA"]     # FF5 with HMLO in place of HML (see add_hmlo)
 INTERACTIONS = ["SMB", "RMW", "CMA"]            # VIX x size, VIX x robust (profitability), VIX x investment
 QUANTILES = [0.05, 0.25, 0.5, 0.75, 0.95]
+BASE_PCT = 0.80                                  # baseline VIX cut-off: this quantile of lagged VIX
 HAC_LAGS = {"monthly": 6, "daily": 10, "monthly_full": 6}
 FILES = {
     "monthly": ("five_factors.csv", {"Size/BM 25": "return_25.csv", "Industry 49": "industry_49.csv"}),
@@ -34,7 +37,9 @@ def add_hmlo(f):
     """HMLO = HML minus its fitted part on the other four factors (FF 2015, eq. 6): intercept + residual of
     HML on Mkt-RF, SMB, RMW, CMA, estimated once on the full sample of that frequency. HMLO is a linear
     recombination of the same regressors, so fitted values, alphas, GRS, R2 and the VIX interaction coefficients are
-    unchanged; only the slopes on HML, RMW, CMA change (HMLO is uncorrelated with the other four factors)."""
+    unchanged. The slope on HMLO equals the slope on HML in standard FF5; the slopes on the OTHER four factors
+    (Mkt-RF, SMB, RMW, CMA) differ from standard FF5, each by (HML slope) x (that factor's coefficient in the HML
+    regression). So an SMB loading here is not the standard FF5 SMB loading."""
     others = ["Mkt-RF", "SMB", "RMW", "CMA"]
     b = sm.OLS(f["HML"], sm.add_constant(f[others])).fit().params[others]
     f = f.copy()
@@ -74,8 +79,14 @@ def ols_hac(y, X, lags):
 
 # ---- VIX regime
 def threshold_value(spec, vix_lag):
-    """'25' -> 25, '30' -> 30, '1sd' -> mean + 1 SD of the sample's lagged VIX."""
+    """'p80' -> 80th percentile, '1sd' -> mean + 1 SD (both of the sample's lagged VIX), '25' -> 25, '30' -> 30."""
+    if spec.startswith("p"):
+        return float(vix_lag.quantile(int(spec[1:]) / 100))
     return float(vix_lag.mean() + vix_lag.std()) if spec == "1sd" else float(spec)
+
+
+def base_threshold(vix_lag):
+    return float(vix_lag.quantile(BASE_PCT))
 
 
 def vix_dummy(vix_lag, thr):

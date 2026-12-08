@@ -1,7 +1,7 @@
 """Step 4: per-industry daily quantile regression, FF5 + D x SMB  (49 industries, one QR per industry and quantile).
 
 For each industry i and tau in {0.05, 0.25, 0.50, 0.75, 0.95}:
-    Q_tau(r_it | x_t) = a_i(tau) + b_i(tau)'FF5_t + d_i(tau) D_t + g_i(tau) D_t SMB_t,    D_t = 1[VIX(t-1) > 25]
+    Q_tau(r_it | x_t) = a_i(tau) + b_i(tau)'FF5_t + d_i(tau) D_t + g_i(tau) D_t SMB_t,    D_t = 1[VIX(t-1) > 80th percentile]
 g_i(tau) = change in the tau-quantile slope on SMB after a high-VIX close (same specification as the OLS step).
 Main statistic per industry:  Delta_i = g_i(0.95) - g_i(0.05)  ("does the SMB slope shift differently in the two tails?").
 Inference: moving-block bootstrap over DATES (block 21 trading days); every industry keeps the same days, so
@@ -26,7 +26,7 @@ import pandas as pd
 from scipy import stats
 from statsmodels.regression.quantile_regression import QuantReg
 
-from common import FACTORS, design, load, out_dir, vix_dummy
+from common import FACTORS, base_threshold, design, load, out_dir, vix_dummy
 from s2_vix_ols import NAMES
 from vixols import bh_qvalues
 
@@ -81,7 +81,7 @@ def main():
     out = out_dir("04_qr_vix" if a.set == "Industry 49" else "04_qr_vix/size_bm25")
     f, sets = load("daily")
     ex = sets[a.set]
-    D = vix_dummy(f["VIX_lag1"], 25.0)
+    D = vix_dummy(f["VIX_lag1"], base_threshold(f["VIX_lag1"]))
     X = design(f, D, "SMB", True).values
     Y = ex.values
     names = [NAMES.get(c, c) for c in ex.columns]

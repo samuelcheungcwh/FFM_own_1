@@ -1,0 +1,76 @@
+coefficient,industry,wald,q
+Calm-day SMB slope β,SMALL LoBM,9.37812,0.10899
+Calm-day SMB slope β,ME1 BM2,29.76506,0.00014
+Calm-day SMB slope β,ME1 BM3,14.95389,0.02999
+Calm-day SMB slope β,ME1 BM4,19.0091,0.00652
+Calm-day SMB slope β,SMALL HiBM,10.90714,0.08634
+Calm-day SMB slope β,ME2 BM1,11.74321,0.06917
+Calm-day SMB slope β,ME2 BM2,6.40896,0.26659
+Calm-day SMB slope β,ME2 BM3,3.24158,0.6478
+Calm-day SMB slope β,ME2 BM4,2.52302,0.70252
+Calm-day SMB slope β,ME2 BM5,10.3235,0.08829
+Calm-day SMB slope β,ME3 BM1,12.7231,0.05296
+Calm-day SMB slope β,ME3 BM2,2.49061,0.70252
+Calm-day SMB slope β,ME3 BM3,2.01819,0.76293
+Calm-day SMB slope β,ME3 BM4,5.41631,0.34331
+Calm-day SMB slope β,ME3 BM5,7.38388,0.22488
+Calm-day SMB slope β,ME4 BM1,7.07474,0.2357
+Calm-day SMB slope β,ME4 BM2,10.46292,0.08829
+Calm-day SMB slope β,ME4 BM3,5.75594,0.32078
+Calm-day SMB slope β,ME4 BM4,21.68178,0.0029
+Calm-day SMB slope β,ME4 BM5,6.47615,0.26659
+Calm-day SMB slope β,BIG LoBM,2.65824,0.70252
+Calm-day SMB slope β,ME5 BM2,9.92552,0.09478
+Calm-day SMB slope β,ME5 BM3,3.79298,0.57204
+Calm-day SMB slope β,ME5 BM4,12.92145,0.05296
+Calm-day SMB slope β,BIG HiBM,0.67277,0.95464
+High-VIX shift γ,SMALL LoBM,3.65903,0.79164
+High-VIX shift γ,ME1 BM2,3.41911,0.79164
+High-VIX shift γ,ME1 BM3,2.15338,0.86763
+High-VIX shift γ,ME1 BM4,2.38922,0.86763
+High-VIX shift γ,SMALL HiBM,5.41237,0.79164
+High-VIX shift γ,ME2 BM1,0.49319,0.97416
+High-VIX shift γ,ME2 BM2,3.11775,0.79164
+High-VIX shift γ,ME2 BM3,3.78584,0.79164
+High-VIX shift γ,ME2 BM4,2.39512,0.86763
+High-VIX shift γ,ME2 BM5,13.19438,0.06478
+High-VIX shift γ,ME3 BM1,1.44787,0.90852
+High-VIX shift γ,ME3 BM2,4.11711,0.79164
+High-VIX shift γ,ME3 BM3,3.31156,0.79164
+High-VIX shift γ,ME3 BM4,3.93363,0.79164
+High-VIX shift γ,ME3 BM5,4.177,0.79164
+High-VIX shift γ,ME4 BM1,1.80049,0.87772
+High-VIX shift γ,ME4 BM2,14.26819,0.06478
+High-VIX shift γ,ME4 BM3,4.15625,0.79164
+High-VIX shift γ,ME4 BM4,13.73669,0.06478
+High-VIX shift γ,ME4 BM5,0.66667,0.97416
+High-VIX shift γ,BIG LoBM,2.03781,0.86763
+High-VIX shift γ,ME5 BM2,5.92876,0.79164
+High-VIX shift γ,ME5 BM3,6.2066,0.79164
+High-VIX shift γ,ME5 BM4,14.64858,0.06478
+High-VIX shift γ,BIG HiBM,3.6152,0.79164
+High-VIX SMB slope β + γ,SMALL LoBM,1.49493,0.94039
+High-VIX SMB slope β + γ,ME1 BM2,0.48804,0.9859
+High-VIX SMB slope β + γ,ME1 BM3,2.28602,0.91337
+High-VIX SMB slope β + γ,ME1 BM4,3.53216,0.84465
+High-VIX SMB slope β + γ,SMALL HiBM,5.62243,0.60913
+High-VIX SMB slope β + γ,ME2 BM1,2.96218,0.86896
+High-VIX SMB slope β + γ,ME2 BM2,1.74926,0.93066
+High-VIX SMB slope β + γ,ME2 BM3,2.22659,0.91337
+High-VIX SMB slope β + γ,ME2 BM4,7.10901,0.59151
+High-VIX SMB slope β + γ,ME2 BM5,6.48682,0.59151
+High-VIX SMB slope β + γ,ME3 BM1,1.85588,0.93066
+High-VIX SMB slope β + γ,ME3 BM2,4.8732,0.60913
+High-VIX SMB slope β + γ,ME3 BM3,6.56379,0.59151
+High-VIX SMB slope β + γ,ME3 BM4,2.80543,0.86896
+High-VIX SMB slope β + γ,ME3 BM5,3.19684,0.86896
+High-VIX SMB slope β + γ,ME4 BM1,1.03609,0.98291
+High-VIX SMB slope β + γ,ME4 BM2,7.22559,0.59151
+High-VIX SMB slope β + γ,ME4 BM3,8.9308,0.59151
+High-VIX SMB slope β + γ,ME4 BM4,5.18492,0.60913
+High-VIX SMB slope β + γ,ME4 BM5,0.35626,0.9859
+High-VIX SMB slope β + γ,BIG LoBM,5.46423,0.60913
+High-VIX SMB slope β + γ,ME5 BM2,19.10298,0.01875
+High-VIX SMB slope β + γ,ME5 BM3,4.88654,0.60913
+High-VIX SMB slope β + γ,ME5 BM4,8.02854,0.59151
+High-VIX SMB slope β + γ,BIG HiBM,4.72453,0.60913

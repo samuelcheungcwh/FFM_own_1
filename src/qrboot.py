@@ -49,10 +49,10 @@ def _draw(seed):
     return fit_qr(X[idx], Y[idx], 1e-4), fit_ols(X[idx], Y[idx])
 
 
-def bootstrap(X, Y, B=500, block=21):
+def bootstrap(X, Y, B=500, block=21, seed0=0):
     """Draws of QR coefficients (B, portfolios, quantiles, params) and OLS coefficients (B, portfolios, params)."""
     with ProcessPoolExecutor(max_workers=8, initializer=_init, initargs=(X, Y, block)) as ex:
-        res = list(ex.map(_draw, range(B), chunksize=4))
+        res = list(ex.map(_draw, range(seed0, seed0 + B), chunksize=4))
     return np.stack([r[0] for r in res]), np.stack([r[1] for r in res])
 
 

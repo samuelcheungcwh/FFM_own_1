@@ -1,0 +1,29 @@
+\begin{table}[!htbp]
+\caption{Table A5. VIX interactions, 25 size x B/M portfolios}
+\centering
+\par\medskip\textit{A. Joint tests}\par\smallskip
+\adjustbox{max width=\textwidth}{%
+\begin{tabular}{lrrrrr}
+\toprule
+Interaction & Null hypothesis & Wald statistic & Restrictions & Bootstrap p & At 5\% \\
+\midrule
+D x SMB & all $\gamma$ = 0 & 47.800 & 25 & 0.131 & fail to reject \\
+D x SMB & all $\gamma$ equal & 47.700 & 24 & 0.090 & fail to reject \\
+D x RMW & all $\gamma$ = 0 & 81.900 & 25 & 0.002 & reject \\
+D x RMW & all $\gamma$ equal & 78.000 & 24 & 0.002 & reject \\
+D x CMA & all $\gamma$ = 0 & 79.900 & 25 & 0.003 & reject \\
+D x CMA & all $\gamma$ equal & 73.300 & 24 & 0.003 & reject \\
+\bottomrule
+\end{tabular}}
+\par\medskip\textit{B. Portfolios significant}\par\smallskip
+\adjustbox{max width=\textwidth}{%
+\begin{tabular}{lrrr}
+\toprule
+Interaction & Portfolios & Significant one at a time (t above 1.96 in size) & Still significant after adjustment (q $<$ 0.10) \\
+\midrule
+D x SMB & 25 & 2 & 0 \\
+D x RMW & 25 & 10 & 10 \\
+D x CMA & 25 & 8 & 7 \\
+\bottomrule
+\end{tabular}}
+\end{table}

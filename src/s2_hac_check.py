@@ -6,12 +6,12 @@ import numpy as np
 import pandas as pd
 from scipy import stats
 
-from common import design, load, out_dir, vix_dummy
+from common import base_threshold, design, load, out_dir, vix_dummy
 from vixols import bh_qvalues, fit
 
 f, sets = load("daily")
 Y = sets["Industry 49"].values
-D = vix_dummy(f["VIX_lag1"], 25).values
+D = vix_dummy(f["VIX_lag1"], base_threshold(f["VIX_lag1"])).values
 base = np.column_stack([design(f).values, D])
 z = D * f["SMB"].values
 month = f.index.to_period("M").astype(str).values

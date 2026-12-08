@@ -1,8 +1,8 @@
 """Clean the raw Ken French and FRED files into data/processed/.
 
 Sample: START to END (1990-01 to 2026-09), the same window for every file.
-  monthly : five_factors, return_25, industry_12, industry_49, ep_10 (E/P has no daily series)
-  daily   : daily_five_factors, daily_return_25, daily_industry_12, daily_industry_49, daily_vix
+  monthly : five_factors, return_25, industry_49
+  daily   : daily_five_factors, daily_return_25, daily_industry_49, daily_vix
 
 daily_vix.csv holds the VIX close (VIX) and the previous trading day's close (VIX_lag1). The lag
 is taken on the VIX series itself, so the first day after a holiday sees the last close before it.
@@ -53,19 +53,12 @@ if __name__ == "__main__":
     monthly = {
         "five_factors": load_ff("F-F_Research_Data_5_Factors_2x3.csv", skiprows=4),
         "return_25": load_ff("25_Portfolios_5x5.csv", skiprows=15),
-        "industry_12": load_ff("12_Industry_Portfolios.csv", skiprows=11),
         "industry_49": load_ff("49_Industry_Portfolios.csv", skiprows=11),
     }
-    # E/P deciles; the file also holds E/P<=0, tercile and quintile columns, dropped here
-    ep = load_ff("Portfolios_Formed_on_E-P.csv", skiprows=17)
-    ep = ep[["Lo 10", "2-Dec", "3-Dec", "4-Dec", "5-Dec", "6-Dec", "7-Dec", "8-Dec", "9-Dec", "Hi 10"]]
-    ep.columns = ["EP Lo10", "EP D2", "EP D3", "EP D4", "EP D5", "EP D6", "EP D7", "EP D8", "EP D9", "EP Hi10"]
-    monthly["ep_10"] = ep
 
     daily = {
         "daily_five_factors": load_ff("F-F_Research_Data_5_Factors_2x3_daily.csv", skiprows=3, daily=True),
         "daily_return_25": load_ff("25_Portfolios_5x5_Daily.csv", skiprows=18, daily=True),
-        "daily_industry_12": load_ff("12_Industry_Portfolios_Daily.csv", skiprows=9, daily=True),
         "daily_industry_49": load_ff("49_Industry_Portfolios_Daily.csv", skiprows=9, daily=True),
     }
 

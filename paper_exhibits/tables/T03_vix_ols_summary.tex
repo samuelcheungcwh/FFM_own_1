@@ -1,0 +1,38 @@
+\begin{table}[!htbp]
+\caption{Table 3. D x SMB, 49 industries: joint tests, counts and fit}
+\centering
+\par\medskip\textit{A. Joint tests}\par\smallskip
+\adjustbox{max width=\textwidth}{%
+\begin{tabular}{lrrrrr}
+\toprule
+Interaction & Null hypothesis & Wald statistic & Restrictions & Bootstrap p & At 5\% \\
+\midrule
+D x SMB & all $\gamma$ = 0 & 249.000 & 49 & 0.001 & reject \\
+D x SMB & all $\gamma$ equal & 236.900 & 48 & 0.001 & reject \\
+\bottomrule
+\end{tabular}}
+\par\medskip\textit{B. Industries significant}\par\smallskip
+\adjustbox{max width=\textwidth}{%
+\begin{tabular}{lrrr}
+\toprule
+Interaction & Portfolios & Significant one at a time (t above 1.96 in size) & Still significant after adjustment (q $<$ 0.10) \\
+\midrule
+D x SMB & 49 & 14 & 11 \\
+\bottomrule
+\end{tabular}}
+\par\medskip\textit{C. Model fit}\par\smallskip
+\adjustbox{max width=\textwidth}{%
+\begin{tabular}{lr}
+\toprule
+Interaction & SMB \\
+\midrule
+Mean $R^2$ FF5 & 0.5818 \\
+Mean $R^2$ FF5+D & 0.5819 \\
+Mean $R^2$ with interaction & 0.5823 \\
+Mean $\Delta$$R^2$ (pp) & 0.0437 \\
+Max $\Delta$$R^2$ (pp) & 0.3649 \\
+Mean partial $R^2$ (\%) & 0.1133 \\
+Max partial $R^2$ (\%) & 0.7887 \\
+\bottomrule
+\end{tabular}}
+\end{table}

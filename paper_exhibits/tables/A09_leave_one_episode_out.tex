@@ -1,0 +1,61 @@
+\begin{table}[!htbp]
+\caption{Table A9. Leaving out one high-VIX episode at a time}
+\centering
+\par\medskip\textit{A. OLS joint results}\par\smallskip
+\adjustbox{max width=\textwidth}{%
+\begin{tabular}{lrrrrr}
+\toprule
+Dropped episode & High-VIX days left & OLS joint p & q $<$ 0.10 & Baseline 11 still q $<$ 0.10 & Correlation with baseline \\
+\midrule
+1990-08 to 1991-01 & 1756 & 0.002 & 10 & 10 & 0.998 \\
+1997-08 to 2000-05 & 1504 & 0.002 & 15 & 10 & 0.954 \\
+2000-10 to 2002-02 & 1662 & 0.002 & 11 & 9 & 0.991 \\
+2002-06 to 2003-04 & 1639 & 0.002 & 12 & 10 & 0.993 \\
+2007-08 to 2008-04 & 1766 & 0.002 & 10 & 10 & 0.999 \\
+2008-07 to 2010-09 & 1485 & 0.002 & 5 & 4 & 0.859 \\
+2011-08 to 2011-12 & 1749 & 0.002 & 13 & 11 & 0.993 \\
+2015-08 to 2016-02 & 1815 & 0.002 & 9 & 9 & 0.999 \\
+2020-02 to 2021-05 & 1663 & 0.002 & 13 & 10 & 0.935 \\
+2021-09 to 2023-03 & 1689 & 0.002 & 5 & 5 & 0.991 \\
+2024-12 to 2025-05 & 1821 & 0.002 & 11 & 11 & 0.999 \\
+\bottomrule
+\end{tabular}}
+\par\medskip\textit{B. OLS $\gamma$, range}\par\smallskip
+\adjustbox{max width=\textwidth}{%
+\begin{tabular}{lrrrr}
+\toprule
+Industry & Baseline gamma & Lowest & Highest & abs(t) $>$ 1.96 \\
+\midrule
+Trading & $-$0.216 & $-$0.235 & $-$0.189 & 11 of 11 \\
+Entertainment & 0.370 & 0.191 & 0.445 & 11 of 11 \\
+Rubber \& Plastics & 0.155 & 0.114 & 0.218 & 11 of 11 \\
+Real Estate & 0.217 & 0.153 & 0.299 & 11 of 11 \\
+Textiles & 0.286 & 0.205 & 0.386 & 10 of 11 \\
+Printing \& Publishing & 0.119 & 0.096 & 0.148 & 11 of 11 \\
+Fabricated Products & 0.216 & 0.171 & 0.295 & 11 of 11 \\
+Apparel & 0.156 & 0.081 & 0.221 & 10 of 11 \\
+Construction & 0.143 & 0.118 & 0.163 & 11 of 11 \\
+Coal & $-$0.290 & $-$0.361 & $-$0.220 & 9 of 11 \\
+Steel Works & $-$0.137 & $-$0.200 & $-$0.108 & 9 of 11 \\
+\bottomrule
+\end{tabular}}
+\par\medskip\textit{C. QR $\gamma$: correlation with full sample}\par\smallskip
+\adjustbox{max width=\textwidth}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Dropped episode & 0.05 & 0.25 & 0.50 & 0.75 & 0.95 & Tail difference \\
+\midrule
+1990-08 to 1991-01 & 0.981 & 0.992 & 0.994 & 0.994 & 0.993 & 0.971 \\
+1997-08 to 2000-05 & 0.963 & 0.944 & 0.939 & 0.933 & 0.878 & 0.839 \\
+2000-10 to 2002-02 & 0.979 & 0.985 & 0.985 & 0.983 & 0.990 & 0.971 \\
+2002-06 to 2003-04 & 0.955 & 0.981 & 0.988 & 0.984 & 0.982 & 0.967 \\
+2007-08 to 2008-04 & 0.992 & 0.996 & 0.997 & 0.997 & 0.994 & 0.985 \\
+2008-07 to 2010-09 & 0.789 & 0.839 & 0.855 & 0.853 & 0.806 & 0.763 \\
+2011-08 to 2011-12 & 0.986 & 0.975 & 0.971 & 0.986 & 0.990 & 0.979 \\
+2015-08 to 2016-02 & 0.996 & 0.996 & 0.998 & 0.998 & 0.994 & 0.990 \\
+2020-02 to 2021-05 & 0.837 & 0.922 & 0.952 & 0.953 & 0.927 & 0.799 \\
+2021-09 to 2023-03 & 0.965 & 0.975 & 0.980 & 0.980 & 0.977 & 0.949 \\
+2024-12 to 2025-05 & 0.994 & 0.997 & 0.995 & 0.998 & 0.995 & 0.988 \\
+\bottomrule
+\end{tabular}}
+\end{table}

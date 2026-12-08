@@ -1,182 +1,168 @@
-"""Step 1: CAPM / FF3 / FF5 on 25 size x B/M and 49 industries.
+"""Step 1: FF5 baseline on 25 size x B/M and 49 industry portfolios.
 
-Three samples:  monthly 1990-01..2026-09,  daily 1990-01-03..2026-09-30,  monthly full 1963-07..2026-09.
-Per model: GRS, Jensen alpha with HAC t (and plain OLS t), mean |alpha|, share significant, R2 and adjusted R2.
-Daily alphas are reported per trading day first, then scaled to a monthly equivalent (x average trading days/month).
-Output: output/01_baseline/  (summary.md = tables, appendix.md = grids, definitions, data notes, csv files)
+Samples: daily and monthly 1990-01 to 2026-09, and monthly 1963-07 to 2026-09.
+Outputs in output/01_baseline/:
+  summary.md   FF5 tables (1990, 1963), daily vs monthly correlations, 5x5 alpha grid
+  appendix.md  definitions and data notes
+  fig_industry_alpha.png, ff5_summary.csv, alpha_by_portfolio.csv, daily_vs_monthly.csv
 Usage: python src/s1_baseline.py
 """
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
-from scipy import stats
 
 from common import FACTORS, HAC_LAGS, PROC, grs_test, load, ols_hac, out_dir
+from s2_vix_ols import NAMES
 
-MODELS = {"CAPM": ["Mkt-RF"], "FF3": ["Mkt-RF", "SMB", "HML"], "FF5": FACTORS}      # FF5 uses HMLO
-SAMPLES = {"monthly 1990-2026": "monthly", "daily 1990-2026": "daily", "monthly 1963-2026": "monthly_full"}
+SETS = ["Size/BM 25", "Industry 49"]
+MAIN = "monthly 1990-2026"          # sample used for the 5x5 grid and the industry figure
+
+DATA_MODEL = r"""## Data
+
+| Item | Description |
+|---|---|
+| Portfolio returns | 25 size x B/M and 49 industry portfolios, value-weighted, Kenneth French Data Library |
+| Factors and risk-free rate | Fama-French five factors, same source |
+| Samples | Daily and monthly 1990-01 to 2026-09; monthly 1963-07 to 2026-09 |
+| Dependent variable | Portfolio return minus the risk-free rate, in % |
+
+## Model
+
+$$
+r_{it} = \alpha_i + \beta_{i1}\mathrm{MktRF}_t + \beta_{i2}\mathrm{SMB}_t + \beta_{i3}\mathrm{HMLO}_t
++ \beta_{i4}\mathrm{RMW}_t + \beta_{i5}\mathrm{CMA}_t + \varepsilon_{it}
+$$
+
+GRS tests all alphas jointly:
+
+$$H_0: \alpha_1 = \cdots = \alpha_N = 0$$
+"""
 
 
-def run_model(ex, f, cols, lags, scale):
-    """Per-portfolio OLS with HAC t on that portfolio's own months; GRS on the balanced block (all portfolios present)."""
+def run_ff5(ex, f, lags, scale):
+    """Alpha (scaled to % per month), HAC t and R2 per portfolio; GRS on periods where all portfolios exist."""
     rows = []
     for p in ex.columns:
         y = ex[p].dropna()
-        X = sm.add_constant(f.loc[y.index, cols])
-        m = ols_hac(y, X, lags)
-        rows.append({"portfolio": p, "T_i": len(y), "alpha": m.params["const"], "alpha_month": m.params["const"] * scale,
-                     "t_hac": m.tvalues["const"], "t_ols": sm.OLS(y, X).fit().tvalues["const"],
-                     "R2": m.rsquared, "adj_R2": m.rsquared_adj, "mean_excess": y.mean()})
-    tab = pd.DataFrame(rows).set_index("portfolio")
+        m = ols_hac(y, sm.add_constant(f.loc[y.index, FACTORS]), lags)
+        rows.append({"portfolio": p, "T_i": len(y), "alpha": m.params["const"] * scale, "se": m.bse["const"] * scale,
+                     "t": m.tvalues["const"], "R2": m.rsquared, "adj_R2": m.rsquared_adj, "mean_excess": y.mean() * scale})
+    tab = pd.DataFrame(rows)
+
     bal = ex.dropna()
-    Xb = sm.add_constant(f.loc[bal.index, cols]).values
-    B = np.linalg.lstsq(Xb, bal.values, rcond=None)[0]
-    resid = bal.values - Xb @ B
-    alpha_b = B[0]
-    g, pv = grs_test(alpha_b, resid, f.loc[bal.index, cols].values)
-    sigma = resid.T @ resid / (len(bal) - len(cols) - 1)
-    sh_alpha = float(np.sqrt(alpha_b @ np.linalg.solve(sigma, alpha_b)))
-    a = tab.alpha.abs()
-    summ = {"N": ex.shape[1], "T": len(ex), "T_balanced": len(bal), "GRS": g, "GRS_p": pv,
-            "mean_alpha": tab.alpha.mean(), "mean_abs_alpha": a.mean(), "mean_excess": tab.mean_excess.mean(),
-            "abs_alpha_over_abs_excess": a.mean() / tab.mean_excess.abs().mean(),
-            "mean_abs_alpha_month": tab.alpha_month.abs().mean(), "mean_excess_month": tab.mean_excess.mean() * scale,
-            "sharpe_alpha": sh_alpha,
-            "share_sig5_hac": (tab.t_hac.abs() > 1.96).mean(), "share_sig10_hac": (tab.t_hac.abs() > 1.645).mean(),
-            "share_sig5_ols": (tab.t_ols.abs() > 1.96).mean(),
-            "mean_R2": tab.R2.mean(), "mean_adj_R2": tab.adj_R2.mean()}
-    return tab, summ
+    X = sm.add_constant(f.loc[bal.index, FACTORS]).values
+    coef = np.linalg.lstsq(X, bal.values, rcond=None)[0]
+    grs, p_value = grs_test(coef[0], bal.values - X @ coef, X[:, 1:])
+    summary = {"N": ex.shape[1], "T": len(ex), "T_GRS": len(bal), "GRS": grs, "GRS_p": p_value,
+               "mean_abs_alpha": tab.alpha.abs().mean(),
+               "alpha_over_excess": tab.alpha.abs().mean() / tab.mean_excess.abs().mean(),
+               "share_sig5": (tab.t.abs() > 1.96).mean(), "mean_R2": tab.R2.mean(), "mean_adj_R2": tab.adj_R2.mean()}
+    return tab, summary
 
 
-def daily_vs_monthly():
-    pairs = {"Factors": ("five_factors.csv", "daily_five_factors.csv"),
-             "Size/BM 25": ("return_25.csv", "daily_return_25.csv"),
-             "Industry 49": ("industry_49.csv", "daily_industry_49.csv")}
+def estimate():
+    """FF5 for both portfolio sets in all three samples."""
+    tabs, summaries = [], []
+    for sample, freq, key in [("daily 1990-2026", "daily", "daily"), (MAIN, "monthly", "monthly"),
+                              ("monthly 1963-2026", "monthly", "monthly_full")]:
+        f, sets = load(key)
+        scale = len(f) / f.index.to_period("M").nunique() if key == "daily" else 1.0
+        for s in SETS:
+            tab, summary = run_ff5(sets[s], f, HAC_LAGS[key], scale)
+            tabs.append(tab.assign(sample=sample, set=s))
+            summaries.append({"set": s, "frequency": freq, "sample": sample, **summary})
+    return pd.concat(tabs), pd.DataFrame(summaries)
+
+
+def daily_vs_monthly(tabs):
+    """Two correlations per set: returns (daily compounded to months vs monthly file) and FF5 alphas."""
+    files = {"Size/BM 25": "return_25.csv", "Industry 49": "industry_49.csv"}
     rows = []
-    for name, (m_file, d_file) in pairs.items():
-        m = pd.read_csv(PROC / m_file, index_col=0, parse_dates=True)
-        d = pd.read_csv(PROC / d_file, index_col=0, parse_dates=True)
+    for s, name in files.items():
+        m = pd.read_csv(PROC / name, index_col=0, parse_dates=True)
+        d = pd.read_csv(PROC / f"daily_{name}", index_col=0, parse_dates=True)
         c = np.expm1(np.log1p(d / 100).groupby(d.index.to_period("M")).sum()) * 100
         c.index = c.index.to_timestamp()
-        c = c.reindex(m.index)
-        rows.append({"set": name, "min_corr": min(c[k].corr(m[k]) for k in m.columns),
-                     "mean_abs_diff_pct": (c - m).abs().mean().mean(), "max_abs_diff_pct": (c - m).abs().max().max()})
+        r = c.reindex(m.index).corrwith(m)
+        a = tabs[tabs.set == s].pivot(index="portfolio", columns="sample", values="alpha")
+        rows.append({"set": s, "return_corr_mean": r.mean(), "return_corr_min": r.min(),
+                     "alpha_corr": a["daily 1990-2026"].corr(a[MAIN])})
     return pd.DataFrame(rows)
 
 
-def grid(tab, col_a="alpha_month", col_t="t_hac"):
-    """25 portfolios -> 5x5 text grid 'alpha (t)': rows small->big, columns growth->value."""
-    a = tab[col_a].values.reshape(5, 5)
-    t = tab[col_t].values.reshape(5, 5)
-    g = pd.DataFrame([[f"{a[i, j]:.2f} ({t[i, j]:.1f})" for j in range(5)] for i in range(5)],
-                     index=["Small", "ME2", "ME3", "ME4", "Big"], columns=["Low BM", "BM2", "BM3", "BM4", "High BM"])
-    return g.to_markdown()
+def alpha_grid(tabs):
+    """5x5 'alpha (t)' for the 25 portfolios: rows small to big, columns low to high B/M."""
+    t = tabs[(tabs["sample"] == MAIN) & (tabs.set == "Size/BM 25")]
+    cells = [f"{a:.2f} ({tv:.1f})" for a, tv in zip(t.alpha, t.t)]
+    return pd.DataFrame(np.array(cells).reshape(5, 5), index=["Small", "ME2", "ME3", "ME4", "Big"],
+                        columns=["Low BM", "BM2", "BM3", "BM4", "High BM"])
 
 
-def md(df, nd=3):
-    df = df.round(nd)
-    if isinstance(df.index, pd.MultiIndex) or df.index.name:
-        df = df.reset_index()
-    df.columns = [" ".join(c) if isinstance(c, tuple) else c for c in df.columns]
-    return df.to_markdown(index=False)
+def industry_figure(tabs, path):
+    """Forest plot: 10 highest and 10 lowest industry alphas with 95% HAC intervals."""
+    t = tabs[(tabs["sample"] == MAIN) & (tabs.set == "Industry 49")].sort_values("alpha")
+    t = pd.concat([t.head(10), t.tail(10)])
+    y = np.r_[np.arange(10), np.arange(10) + 11]                       # blank row between the two groups
+    sig = (t.t.abs() > 1.96).values
+    fig, ax = plt.subplots(figsize=(8, 6.4))
+    ax.errorbar(t.alpha, y, xerr=1.96 * t.se, fmt="none", ecolor="#999999", lw=1)
+    ax.scatter(t.alpha[sig], y[sig], color="#c0392b", zorder=3, label="|t| > 1.96")
+    ax.scatter(t.alpha[~sig], y[~sig], facecolors="white", edgecolors="#555555", zorder=3, label="|t| <= 1.96")
+    ax.axvline(0, color="k", lw=0.8)
+    ax.set_yticks(y, [NAMES.get(c, c) for c in t.portfolio])
+    ax.set_xlabel("FF5 alpha, % per month (95% interval)")
+    ax.set_title(f"49 industries: 10 lowest and 10 highest alphas, {MAIN}", fontsize=10)
+    ax.legend(fontsize=8, loc="lower right")
+    plt.tight_layout()
+    plt.savefig(path, dpi=170)
+    plt.close()
 
 
 def main():
     out = out_dir("01_baseline")
-    for old in out.glob("jensen_alpha_*.csv"):          # superseded layout
-        old.unlink()
-    summaries, long_tabs, grids, info = [], [], {}, {}
-    for sname, key in SAMPLES.items():
-        f, sets = load(key)
-        daily = key == "daily"
-        scale = len(f) / f.index.to_period("M").nunique() if daily else 1.0
-        info[sname] = {"start": f.index[0], "end": f.index[-1], "T": len(f), "scale": scale}
-        for s, ex in sets.items():
-            for model, cols in MODELS.items():
-                tab, summ = run_model(ex, f, cols, HAC_LAGS[key], scale)
-                summaries.append({"sample": sname, "set": s, "model": model, **summ})
-                long_tabs.append(tab.reset_index().assign(sample=sname, set=s, model=model))
-                if s == "Size/BM 25":
-                    grids[(sname, model)] = grid(tab)
-    comp = pd.concat([pd.DataFrame(summaries)]).reset_index(drop=True)
-    comp.round(5).to_csv(out / "model_comparison.csv", index=False)
-    pd.concat(long_tabs).round(5)[["sample", "set", "model", "portfolio", "T_i", "alpha", "alpha_month", "t_hac", "t_ols",
-                                   "R2", "adj_R2", "mean_excess"]].to_csv(out / "alpha_by_portfolio.csv", index=False)
-    chk = daily_vs_monthly()
-    chk.round(4).to_csv(out / "daily_vs_monthly_check.csv", index=False)
+    tabs, summ = estimate()
+    corr = daily_vs_monthly(tabs)
+    tabs[["sample", "set", "portfolio", "T_i", "alpha", "se", "t", "R2", "adj_R2", "mean_excess"]].round(5).to_csv(
+        out / "alpha_by_portfolio.csv", index=False)
+    summ.round(5).to_csv(out / "ff5_summary.csv", index=False)
+    corr.round(5).to_csv(out / "daily_vs_monthly.csv", index=False)
+    industry_figure(tabs, out / "fig_industry_alpha.png")
 
-    # ---------------- summary.md
-    T_ = {k: v for k, v in info.items()}
-    txt = ["# Step 1: baseline asset-pricing tests (CAPM, FF3, FF5)\n",
-           "Test assets: 25 size x B/M and 49 industries (value-weighted, excess of RF). Alpha unit: % per month (monthly) "
-           "or % per trading day (daily). t-stats HAC/Newey-West (6 lags monthly, 10 daily). Definitions, 5x5 alpha grids and "
-           "data notes: `appendix.md`. Per-portfolio estimates: `alpha_by_portfolio.csv`.\n",
-           "Samples: " + "; ".join(f"**{k}** = {v['start']:%Y-%m-%d} to {v['end']:%Y-%m-%d}, T = {v['T']}" for k, v in T_.items()) + ".\n"]
-    cols_main = ["set", "model", "N", "T_balanced", "GRS", "GRS_p", "mean_abs_alpha", "abs_alpha_over_abs_excess",
-                 "share_sig5_hac", "share_sig5_ols", "mean_R2", "mean_adj_R2"]
-    for sname in ["monthly 1990-2026", "monthly 1963-2026"]:
-        d = comp[comp["sample"] == sname][cols_main].set_index(["set", "model"])
-        txt.append(f"## {sname}: alphas in % per month\n\n" + md(d, 4) + "\n")
-    # daily: per day first, then monthly equivalent
-    d = comp[comp["sample"] == "daily 1990-2026"]
-    sc = info["daily 1990-2026"]["scale"]
-    txt.append(f"## daily 1990-2026, part 1: data as measured (alphas in % per trading day)\n\n"
-               + md(d[["set", "model", "N", "T", "GRS", "GRS_p", "mean_excess", "mean_alpha", "mean_abs_alpha",
-                       "abs_alpha_over_abs_excess", "share_sig5_hac", "share_sig5_ols", "mean_R2", "mean_adj_R2"]]
-                    .set_index(["set", "model"]), 4) + "\n")
-    txt.append(f"## daily 1990-2026, part 2: monthly equivalent (daily x {sc:.2f} trading days per month) vs monthly data\n")
-    cmp_rows = []
-    for s in ["Size/BM 25", "Industry 49"]:
-        for m in MODELS:
-            dd = d[(d.set == s) & (d.model == m)].iloc[0]
-            mm = comp[(comp["sample"] == "monthly 1990-2026") & (comp.set == s) & (comp.model == m)].iloc[0]
-            cmp_rows.append({"set": s, "model": m, "daily abs_alpha x days": dd.mean_abs_alpha_month,
-                             "monthly abs_alpha": mm.mean_abs_alpha, "ratio": dd.mean_abs_alpha_month / mm.mean_abs_alpha,
-                             "daily mean_excess x days": dd.mean_excess_month, "monthly mean_excess": mm.mean_excess})
-    txt.append(md(pd.DataFrame(cmp_rows), 4).replace("\n|", "\n|", 1) + "\n")
-    # R2 comparison across samples
-    r2 = comp.pivot_table(index=["set", "model"], columns="sample", values=["mean_R2", "mean_adj_R2"])
-    txt.append("## R2 and adjusted R2 across samples (cross-portfolio means)\n\n" + md(r2, 4) + "\n")
-    (out / "summary.md").write_text("\n".join(txt))
+    def table(start):
+        t = summ[summ["sample"].str.contains(start)].copy()
+        t["set"] = pd.Categorical(t.set, SETS)
+        return t.sort_values(["set", "frequency"]).drop(columns="sample").to_markdown(index=False, floatfmt=".3f")
 
-    # ---------------- appendix.md
-    ap = ["# Appendix to Step 1\n",
-          "## Definitions\n",
-          "- Model k regresses excess return on a constant and the factors: CAPM = Mkt-RF; FF3 = Mkt-RF, SMB, HML; FF5 = Mkt-RF, SMB, "
-          "HMLO, RMW, CMA. HMLO is HML orthogonalised on the other four factors (FF 2015 eq. 6) using the full sample of each "
-          "sample's window. It spans the same space as HML, so FF5 alphas, GRS and R2 are the same as with plain HML.",
-          "- **Jensen alpha** = regression intercept. `t_hac` uses Newey-West with 6 (monthly) or 10 (daily) lags; `t_ols` is the "
-          "classical t. Comparing the two shows the effect of autocorrelation/heteroskedasticity (large for daily data).",
-          "- **GRS** (Gibbons-Ross-Shanken): F(N, T-N-L) test that all N alphas are jointly zero. It assumes homoskedastic, "
-          "serially uncorrelated, normal errors, so for daily data its p-value is only indicative. The HAC t-statistics are the "
-          "robust per-portfolio check.",
-          "- `mean_abs_alpha`: average of |alpha| across portfolios. `abs_alpha_over_abs_excess`: that average divided by the average "
-          "|mean excess return| (FF 2015 metric: how much of average returns is left unexplained). `sharpe_alpha`: sqrt(alpha' S^-1 alpha) "
-          "is the monthly-scale Sharpe ratio of the alpha vector, in `model_comparison.csv`.",
-          "- `R2` and `adj_R2` are per-portfolio, then averaged across portfolios (simple mean).",
-          "- Daily: alphas in the first table are % per trading day. The monthly equivalent multiplies by the average number of trading "
-          f"days per month in the sample ({sc:.2f}); it is a linear scaling (no compounding) so it is comparable with monthly alphas.",
-          "- 1990-2026 samples: all 25 portfolios and 49 industries are observed in every period; `T_balanced` = T.",
-          "- 1963-2026: Size/BM 25 is fully observed (759 months). Some industries have missing early months (French's -99.99). Each "
-          "portfolio's alpha, t and R2 use its own available months (`T_i` in the CSV); GRS uses the balanced block "
-          f"({int(comp[(comp['sample']=='monthly 1963-2026') & (comp.set=='Industry 49')].T_balanced.iloc[0])} months, all 49 present).\n",
-          "## Data files\n",
-          "- 1990-2026: `data/processed/five_factors.csv, return_25.csv, industry_49.csv` (monthly), `daily_*.csv` (daily), from `src/process_data.py`.",
-          "- 1963-2026 (new, full sample): `data/processed/full_five_factors.csv, full_return_25.csv, full_industry_49.csv`, from "
-          "`src/process_data_full.py`. Missing industry cells are left as NaN.\n",
-          "## Daily vs monthly data check\n",
-          "Daily returns compounded within each month vs the monthly files (factors are long-short, so their match is only approximate).\n",
-          chk.round(4).to_markdown(index=False) + "\n",
-          "## 5x5 size x B/M alpha grids\n",
-          "Cell = alpha in % per month (daily samples: monthly equivalent), with HAC t in parentheses. Rows: size small to big; columns: "
-          "B/M growth (low) to value (high).\n"]
-    for sname in SAMPLES:
-        for model in MODELS:
-            ap.append(f"### {sname}, {model}\n\n{grids[(sname, model)]}\n")
-    ap.append("## 49 industries\n\nPer-industry alphas, t-stats, R2 and adjusted R2 for every model and sample: `alpha_by_portfolio.csv` "
-              "(filter `set == 'Industry 49'`).\n")
-    (out / "appendix.md").write_text("\n".join(ap))
-    print((out / "summary.md").read_text())
+    summary = [
+        "# Step 1: FF5 baseline\n",
+        "Alphas in % per month (daily alphas x average trading days per month). Definitions: `appendix.md`.\n",
+        DATA_MODEL,
+        "## Table 1. 1990-2026\n", table("1990"),
+        "\n## Table 2. 1963-2026 (monthly only)\n", table("1963"),
+        "\n## Table 3. Daily vs monthly correlations, 1990-2026\n", corr.to_markdown(index=False, floatfmt=".4f"),
+        f"\n## Table 4. Alphas of the 25 size x B/M portfolios, {MAIN}: alpha (HAC t)\n", alpha_grid(tabs).to_markdown(),
+        "\n## Figure 1. Industry alphas\n\n![10 lowest and 10 highest industry alphas](fig_industry_alpha.png)\n"]
+    (out / "summary.md").write_text("\n".join(summary))
+
+    appendix = [
+        "# Appendix to Step 1\n",
+        "- FF5: excess return on Mkt-RF, SMB, HMLO, RMW, CMA. HMLO is HML orthogonalised on the other four factors; "
+        "alphas, GRS and R2 are the same as with HML. Slopes on Mkt-RF, SMB, RMW and CMA therefore differ from standard FF5 slopes.",
+        "- t statistics: Newey-West, 6 lags (monthly) or 10 lags (daily).",
+        "- GRS: joint test that all alphas are zero. It assumes homoskedastic, serially uncorrelated, normal errors, "
+        "so read it with care for daily data.",
+        "- alpha_over_excess: mean |alpha| divided by mean |average excess return|. share_sig5: share with |t| > 1.96.",
+        "- R2 and adjusted R2 are averages across portfolios.",
+        "- 1963-2026: some industries start late. Each alpha uses that industry's own months; GRS uses only months "
+        "where all are present (T_GRS).",
+        "- Return correlation: daily returns compounded within each month against the monthly file, per portfolio. "
+        "Alpha correlation: across portfolios, daily-based against monthly-based FF5 alpha.\n"]
+    (out / "appendix.md").write_text("\n".join(appendix))
+    print("\n".join(summary))
 
 
 if __name__ == "__main__":

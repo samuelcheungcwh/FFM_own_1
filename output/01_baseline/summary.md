@@ -1,60 +1,60 @@
-# Step 1: baseline asset-pricing tests (CAPM, FF3, FF5)
+# Step 1: FF5 baseline
 
-Test assets: 25 size x B/M and 49 industries (value-weighted, excess of RF). Alpha unit: % per month (monthly) or % per trading day (daily). t-stats HAC/Newey-West (6 lags monthly, 10 daily). Definitions, 5x5 alpha grids and data notes: `appendix.md`. Per-portfolio estimates: `alpha_by_portfolio.csv`.
+Alphas in % per month (daily alphas x average trading days per month). Definitions: `appendix.md`.
 
-Samples: **monthly 1990-2026** = 1990-01-01 to 2026-09-01, T = 441; **daily 1990-2026** = 1990-01-03 to 2026-09-30, T = 9250; **monthly 1963-2026** = 1963-07-01 to 2026-09-01, T = 759.
+## Data
 
-## monthly 1990-2026: alphas in % per month
+| Item | Description |
+|---|---|
+| Portfolio returns | 25 size x B/M and 49 industry portfolios, value-weighted, Kenneth French Data Library |
+| Factors and risk-free rate | Fama-French five factors, same source |
+| Samples | Daily and monthly 1990-01 to 2026-09; monthly 1963-07 to 2026-09 |
+| Dependent variable | Portfolio return minus the risk-free rate, in % |
 
-| set         | model   |   N |   T_balanced |    GRS |   GRS_p |   mean_abs_alpha |   abs_alpha_over_abs_excess |   share_sig5_hac |   share_sig5_ols |   mean_R2 |   mean_adj_R2 |
-|:------------|:--------|----:|-------------:|-------:|--------:|-----------------:|----------------------------:|-----------------:|-----------------:|----------:|--------------:|
-| Size/BM 25  | CAPM    |  25 |          441 | 3.8777 |  0      |           0.1438 |                      0.175  |           0.04   |           0.04   |    0.6961 |        0.6954 |
-| Size/BM 25  | FF3     |  25 |          441 | 3.8198 |  0      |           0.1146 |                      0.1394 |           0.2    |           0.2    |    0.8984 |        0.8977 |
-| Size/BM 25  | FF5     |  25 |          441 | 3.3525 |  0      |           0.1156 |                      0.1406 |           0.24   |           0.24   |    0.9061 |        0.905  |
-| Industry 49 | CAPM    |  49 |          441 | 1.4008 |  0.045  |           0.2026 |                      0.2666 |           0.102  |           0.102  |    0.4761 |        0.4749 |
-| Industry 49 | FF3     |  49 |          441 | 1.6356 |  0.0063 |           0.2152 |                      0.2831 |           0.1633 |           0.1429 |    0.5324 |        0.5292 |
-| Industry 49 | FF5     |  49 |          441 | 1.9285 |  0.0004 |           0.2635 |                      0.3468 |           0.2857 |           0.3061 |    0.5612 |        0.5561 |
+## Model
 
-## monthly 1963-2026: alphas in % per month
+$$
+r_{it} = \alpha_i + \beta_{i1}\mathrm{MktRF}_t + \beta_{i2}\mathrm{SMB}_t + \beta_{i3}\mathrm{HMLO}_t
++ \beta_{i4}\mathrm{RMW}_t + \beta_{i5}\mathrm{CMA}_t + \varepsilon_{it}
+$$
 
-| set         | model   |   N |   T_balanced |    GRS |   GRS_p |   mean_abs_alpha |   abs_alpha_over_abs_excess |   share_sig5_hac |   share_sig5_ols |   mean_R2 |   mean_adj_R2 |
-|:------------|:--------|----:|-------------:|-------:|--------:|-----------------:|----------------------------:|-----------------:|-----------------:|----------:|--------------:|
-| Size/BM 25  | CAPM    |  25 |          759 | 4.1667 |  0      |           0.1928 |                      0.255  |           0.36   |           0.44   |    0.7333 |        0.7329 |
-| Size/BM 25  | FF3     |  25 |          759 | 3.669  |  0      |           0.0891 |                      0.1178 |           0.24   |           0.24   |    0.9111 |        0.9107 |
-| Size/BM 25  | FF5     |  25 |          759 | 3.214  |  0      |           0.0886 |                      0.1171 |           0.24   |           0.28   |    0.9158 |        0.9153 |
-| Industry 49 | CAPM    |  49 |          687 | 1.4026 |  0.0399 |           0.1501 |                      0.2278 |           0.0612 |           0.0612 |    0.5293 |        0.5287 |
-| Industry 49 | FF3     |  49 |          687 | 1.7915 |  0.001  |           0.1846 |                      0.2803 |           0.1837 |           0.2245 |    0.5734 |        0.5717 |
-| Industry 49 | FF5     |  49 |          687 | 2.2946 |  0      |           0.2278 |                      0.3459 |           0.3469 |           0.3265 |    0.5963 |        0.5937 |
+GRS tests all alphas jointly:
 
-## daily 1990-2026, part 1: data as measured (alphas in % per trading day)
+$$H_0: \alpha_1 = \cdots = \alpha_N = 0$$
 
-| set         | model   |   N |    T |    GRS |   GRS_p |   mean_excess |   mean_alpha |   mean_abs_alpha |   abs_alpha_over_abs_excess |   share_sig5_hac |   share_sig5_ols |   mean_R2 |   mean_adj_R2 |
-|:------------|:--------|----:|-----:|-------:|--------:|--------------:|-------------:|-----------------:|----------------------------:|-----------------:|-----------------:|----------:|--------------:|
-| Size/BM 25  | CAPM    |  25 | 9250 | 3.7605 |  0      |        0.04   |       0.0027 |           0.0071 |                      0.1783 |           0.08   |           0.08   |    0.7474 |        0.7474 |
-| Size/BM 25  | FF3     |  25 | 9250 | 3.9007 |  0      |        0.04   |      -0      |           0.0055 |                      0.1373 |           0.2    |           0.2    |    0.9125 |        0.9125 |
-| Size/BM 25  | FF5     |  25 | 9250 | 3.501  |  0      |        0.04   |       0.0009 |           0.0052 |                      0.13   |           0.24   |           0.24   |    0.9178 |        0.9178 |
-| Industry 49 | CAPM    |  49 | 9250 | 1.2299 |  0.1307 |        0.0374 |       0.0025 |           0.0093 |                      0.2476 |           0.0612 |           0.0612 |    0.5219 |        0.5218 |
-| Industry 49 | FF3     |  49 | 9250 | 1.4889 |  0.0151 |        0.0374 |       0.0006 |           0.01   |                      0.2682 |           0.1224 |           0.0816 |    0.5641 |        0.5639 |
-| Industry 49 | FF5     |  49 | 9250 | 1.7866 |  0.0006 |        0.0374 |      -0.0039 |           0.0117 |                      0.312  |           0.2245 |           0.2245 |    0.5818 |        0.5816 |
+## Table 1. 1990-2026
 
-## daily 1990-2026, part 2: monthly equivalent (daily x 20.98 trading days per month) vs monthly data
+| set         | frequency   |   N |    T |   T_GRS |   GRS |   GRS_p |   mean_abs_alpha |   alpha_over_excess |   share_sig5 |   mean_R2 |   mean_adj_R2 |
+|:------------|:------------|----:|-----:|--------:|------:|--------:|-----------------:|--------------------:|-------------:|----------:|--------------:|
+| Size/BM 25  | daily       |  25 | 9250 |    9250 | 3.501 |   0.000 |            0.109 |               0.130 |        0.240 |     0.918 |         0.918 |
+| Size/BM 25  | monthly     |  25 |  441 |     441 | 3.353 |   0.000 |            0.116 |               0.141 |        0.240 |     0.906 |         0.905 |
+| Industry 49 | daily       |  49 | 9250 |    9250 | 1.787 |   0.001 |            0.245 |               0.312 |        0.224 |     0.582 |         0.582 |
+| Industry 49 | monthly     |  49 |  441 |     441 | 1.929 |   0.000 |            0.264 |               0.347 |        0.286 |     0.561 |         0.556 |
 
-| set         | model   |   daily abs_alpha x days |   monthly abs_alpha |   ratio |   daily mean_excess x days |   monthly mean_excess |
-|:------------|:--------|-------------------------:|--------------------:|--------:|---------------------------:|----------------------:|
-| Size/BM 25  | CAPM    |                   0.1496 |              0.1438 |  1.0401 |                     0.8391 |                0.8219 |
-| Size/BM 25  | FF3     |                   0.1152 |              0.1146 |  1.0056 |                     0.8391 |                0.8219 |
-| Size/BM 25  | FF5     |                   0.1091 |              0.1156 |  0.9442 |                     0.8391 |                0.8219 |
-| Industry 49 | CAPM    |                   0.1944 |              0.2026 |  0.9596 |                     0.7851 |                0.76   |
-| Industry 49 | FF3     |                   0.2106 |              0.2152 |  0.9786 |                     0.7851 |                0.76   |
-| Industry 49 | FF5     |                   0.2449 |              0.2635 |  0.9294 |                     0.7851 |                0.76   |
+## Table 2. 1963-2026 (monthly only)
 
-## R2 and adjusted R2 across samples (cross-portfolio means)
+| set         | frequency   |   N |   T |   T_GRS |   GRS |   GRS_p |   mean_abs_alpha |   alpha_over_excess |   share_sig5 |   mean_R2 |   mean_adj_R2 |
+|:------------|:------------|----:|----:|--------:|------:|--------:|-----------------:|--------------------:|-------------:|----------:|--------------:|
+| Size/BM 25  | monthly     |  25 | 759 |     759 | 3.214 |   0.000 |            0.089 |               0.117 |        0.240 |     0.916 |         0.915 |
+| Industry 49 | monthly     |  49 | 759 |     687 | 2.295 |   0.000 |            0.228 |               0.346 |        0.347 |     0.596 |         0.594 |
 
-| set         | model    |   mean_R2 daily 1990-2026 |   mean_R2 monthly 1963-2026 |   mean_R2 monthly 1990-2026 |   mean_adj_R2 daily 1990-2026 |   mean_adj_R2 monthly 1963-2026 |   mean_adj_R2 monthly 1990-2026 |
-|:------------|:---------|--------------------------:|----------------------------:|----------------------------:|------------------------------:|--------------------------------:|--------------------------------:|
-| Industry 49 | CAPM     |                    0.5219 |                      0.5293 |                      0.4761 |                        0.5218 |                          0.5287 |                          0.4749 |
-| Industry 49 | FF3      |                    0.5641 |                      0.5734 |                      0.5324 |                        0.5639 |                          0.5717 |                          0.5292 |
-| Industry 49 | FF5      |                    0.5818 |                      0.5963 |                      0.5612 |                        0.5816 |                          0.5937 |                          0.5561 |
-| Size/BM 25  | CAPM     |                    0.7474 |                      0.7333 |                      0.6961 |                        0.7474 |                          0.7329 |                          0.6954 |
-| Size/BM 25  | FF3      |                    0.9125 |                      0.9111 |                      0.8984 |                        0.9125 |                          0.9107 |                          0.8977 |
-| Size/BM 25  | FF5      |                    0.9178 |                      0.9158 |                      0.9061 |                        0.9178 |                          0.9153 |                          0.905  |
+## Table 3. Daily vs monthly correlations, 1990-2026
+
+| set         |   return_corr_mean |   return_corr_min |   alpha_corr |
+|:------------|-------------------:|------------------:|-------------:|
+| Size/BM 25  |             1.0000 |            0.9998 |       0.9466 |
+| Industry 49 |             0.9999 |            0.9978 |       0.9557 |
+
+## Table 4. Alphas of the 25 size x B/M portfolios, monthly 1990-2026: alpha (HAC t)
+
+|       | Low BM       | BM2          | BM3          | BM4          | High BM      |
+|:------|:-------------|:-------------|:-------------|:-------------|:-------------|
+| Small | -0.30 (-3.1) | 0.24 (2.0)   | 0.11 (1.3)   | 0.26 (3.5)   | 0.27 (3.1)   |
+| ME2   | 0.00 (0.0)   | 0.12 (1.7)   | 0.03 (0.3)   | 0.00 (0.1)   | -0.07 (-1.1) |
+| ME3   | -0.01 (-0.2) | 0.02 (0.2)   | -0.13 (-1.8) | -0.10 (-1.5) | -0.06 (-0.7) |
+| ME4   | 0.14 (1.5)   | -0.05 (-0.6) | -0.14 (-1.5) | -0.06 (-0.7) | -0.19 (-1.9) |
+| Big   | 0.13 (2.4)   | -0.01 (-0.1) | 0.00 (0.0)   | -0.31 (-2.9) | 0.14 (0.9)   |
+
+## Figure 1. Industry alphas
+
+![10 lowest and 10 highest industry alphas](fig_industry_alpha.png)

@@ -1,20 +1,46 @@
 # Step 3: quantile regression on plain FF5 (Industry 49, daily 1990-01 to 2026-09, bootstrap 500 draws)
 
+## Model
+
+For each portfolio $i$ and quantile $\tau \in \{0.05, 0.25, 0.50, 0.75, 0.95\}$:
+
+$$
+Q_\tau(r_{it} \mid F_t) = \alpha_i(\tau) + \beta_i(\tau)' F_t,
+\qquad F_t = (\mathrm{MktRF}_t, \mathrm{SMB}_t, \mathrm{HMLO}_t, \mathrm{RMW}_t, \mathrm{CMA}_t)'
+$$
+
+$r_{it}$ is the daily return in excess of the risk-free rate. Data: Kenneth French Data Library.
+
+For each factor $k$, over all $N$ portfolios jointly:
+
+$$
+\text{Table 1: } H_0: \beta_{ik}(\tau_{high}) - \beta_{ik}(\tau_{low}) = 0 \ \forall i
+\qquad
+\text{Table 2: } H_0: \beta_{ik}(\tau) - \beta_{ik}^{OLS} = 0 \ \forall i
+$$
+
+p-values come from a bootstrap that resamples blocks of 21 trading days.
+
 ## Table 1. Does each loading differ across quantiles?
-| factor   | spread   |   sum_t2 |   joint_p |   n_t>1.96 |   n_t<-1.96 |   n_q<0.10 |
-|:---------|:---------|---------:|----------:|-----------:|------------:|-----------:|
-| Mkt-RF   | 95-05    |   92.773 |     0.020 |          6 |           0 |          0 |
-| Mkt-RF   | 75-25    |   96.017 |     0.010 |          5 |           3 |          3 |
-| SMB      | 95-05    |   47.632 |     0.495 |          0 |           2 |          1 |
-| SMB      | 75-25    |   44.122 |     0.699 |          0 |           3 |          0 |
-| HMLO     | 95-05    |   87.487 |     0.044 |          8 |           0 |          0 |
-| HMLO     | 75-25    |   62.194 |     0.208 |          7 |           0 |          0 |
-| RMW      | 95-05    |   66.523 |     0.144 |          5 |           0 |          0 |
-| RMW      | 75-25    |   61.063 |     0.202 |          4 |           0 |          0 |
-| CMA      | 95-05    |   45.585 |     0.589 |          2 |           0 |          0 |
-| CMA      | 75-25    |   65.672 |     0.128 |          6 |           0 |          2 |
+
+| Factor   | p, 95-05   | p, 75-25   | q<0.10, 95-05   | q<0.10, 75-25   |
+|:---------|:-----------|:-----------|:----------------|:----------------|
+| Mkt-RF   | 0.020      | 0.010      | 0               | 3               |
+| SMB      | 0.495      | 0.699      | 1               | 0               |
+| HMLO     | 0.044      | 0.208      | 0               | 0               |
+| RMW      | 0.144      | 0.202      | 0               | 0               |
+| CMA      | 0.589      | 0.128      | 0               | 2               |
+
+| Column | Meaning |
+|---|---|
+| p, 95-05 | Joint bootstrap p-value for $H_0: \beta_{ik}(0.95) - \beta_{ik}(0.05) = 0$ for all $i$ |
+| p, 75-25 | Same for $\beta_{ik}(0.75) - \beta_{ik}(0.25)$ |
+| q<0.10 | Number of portfolios still significant one at a time after Benjamini-Hochberg adjustment |
+
+![Tail difference in each loading](fig_spread_by_factor.png)
 
 ## Table 2. QR loading = OLS loading for every portfolio? Joint bootstrap p
+
 | factor   |   0.05 |   0.25 |   0.5 |   0.75 |   0.95 |
 |:---------|-------:|-------:|------:|-------:|-------:|
 | Mkt-RF   |  0.146 |  0.004 | 0.002 |  0.002 |  0.002 |
@@ -24,6 +50,7 @@
 | CMA      |  0.174 |  0.004 | 0.002 |  0.002 |  0.621 |
 
 ## Table 3. Number of portfolios whose QR loading differs from OLS (q < 0.10)
+
 | factor   |   0.05 |   0.25 |   0.5 |   0.75 |   0.95 |
 |:---------|-------:|-------:|------:|-------:|-------:|
 | Mkt-RF   |      0 |      5 |    13 |      7 |      9 |
@@ -32,25 +59,49 @@
 | RMW      |      0 |      8 |    24 |      9 |      1 |
 | CMA      |      1 |      3 |    17 |      9 |      0 |
 
-## Table 4. Points outside the OLS 95% band (informal screen)
-| factor   |   industries_with_any |   points_outside |
-|:---------|----------------------:|-----------------:|
-| Mkt-RF   |                    22 |               34 |
-| SMB      |                    18 |               27 |
-| HMLO     |                    16 |               22 |
-| RMW      |                    22 |               38 |
-| CMA      |                    13 |               18 |
+## Table 4. Slope equality across all five quantiles
 
-## Table 5. Ten largest QR vs OLS differences (chosen after estimation)
-| industry             | factor   |    ols |   b_0.05 |   b_0.50 |   b_0.95 |   vsols_t_0.05 |   vsols_q_0.05 |   vsols_t_0.95 |   vsols_q_0.95 |
-|:---------------------|:---------|-------:|---------:|---------:|---------:|---------------:|---------------:|---------------:|---------------:|
-| Fabricated Products  | Mkt-RF   |  1.189 |    1.168 |    1.170 |    1.300 |         -0.583 |          0.838 |          3.743 |          0.007 |
-| Apparel              | Mkt-RF   |  1.074 |    1.045 |    1.055 |    1.145 |         -1.232 |          0.588 |          3.621 |          0.007 |
-| Steel Works          | CMA      |  0.410 |    0.158 |    0.509 |    0.445 |         -3.500 |          0.023 |          0.460 |          0.920 |
-| Medical Equipment    | RMW      |  0.199 |    0.205 |    0.110 |    0.355 |          0.121 |          0.980 |          3.427 |          0.030 |
-| Candy & Soda         | Mkt-RF   |  0.729 |    0.744 |    0.692 |    0.816 |          0.660 |          0.838 |          3.353 |          0.013 |
-| Insurance            | HMLO     |  0.529 |    0.500 |    0.483 |    0.645 |         -1.105 |          0.622 |          3.333 |          0.042 |
-| Pharmaceuticals      | HMLO     | -0.355 |   -0.460 |   -0.333 |   -0.323 |         -3.101 |          0.095 |          0.930 |          0.650 |
-| Restaurants & Hotels | HMLO     | -0.004 |   -0.040 |   -0.062 |    0.088 |         -1.281 |          0.606 |          3.086 |          0.050 |
-| Metal Mining         | Mkt-RF   |  1.215 |    1.219 |    1.142 |    1.322 |          0.120 |          0.985 |          3.055 |          0.022 |
-| Construction         | Mkt-RF   |  1.248 |    1.216 |    1.250 |    1.318 |         -1.257 |          0.588 |          3.054 |          0.022 |
+For each factor $k$:
+
+$$H_0: \beta_{ik}(0.05) = \beta_{ik}(0.25) = \beta_{ik}(0.50) = \beta_{ik}(0.75) = \beta_{ik}(0.95) \quad \forall i$$
+
+Each portfolio gets a Wald statistic (4 restrictions, bootstrap covariance). The joint statistic is their sum, with a
+bootstrap p-value. q is the Benjamini-Hochberg adjusted chi-square p-value of each portfolio. This is a bootstrap,
+multi-portfolio version of the Koenker-Bassett (1982) slope equality test.
+
+| Factor   | Joint p   | Portfolios with q<0.10   |
+|:---------|:----------|:-------------------------|
+| Mkt-RF   | 0.002     | 16                       |
+| SMB      | 0.046     | 6                        |
+| HMLO     | 0.030     | 4                        |
+| RMW      | 0.002     | 17                       |
+| CMA      | 0.002     | 4                        |
+
+## Table 5. Fit: quantile regression against OLS slopes
+
+Koenker and Machado (1999), with $\rho_\tau(u) = u(\tau - \mathbf{1}[u<0])$:
+
+$$R^1(\tau) = 1 - \frac{\sum_t \rho_\tau\left(r_{it} - \hat Q_\tau(r_{it} \mid F_t)\right)}{\sum_t \rho_\tau\left(r_{it} - \hat q_\tau\right)}$$
+
+$\hat q_\tau$ is the unconditional quantile. Values are averages across portfolios.
+
+| Column | Meaning |
+|---|---|
+| OLS adj. R² | Usual adjusted R² of the OLS regression (squared errors). Shown for reference; **not comparable** with pseudo R² |
+| QR pseudo R² | $R^1$ of the quantile regression |
+| OLS slopes, pseudo R² | Same measure using the OLS slopes, with only the intercept moved to quantile $\tau$ |
+| Gain from QR | Difference of the two pseudo R², in percentage points. In sample it cannot be negative before rounding, because QR minimises this loss |
+
+| Quantile   | OLS adj. R²   | QR pseudo R²   | OLS slopes, pseudo R²   | Gain from QR (pp)   | Largest gain (pp)   | Industry with largest gain   |
+|:-----------|:--------------|:---------------|:------------------------|:--------------------|:--------------------|:-----------------------------|
+| 0.05       | 0.582         | 0.3805         | 0.3793                  | 0.12                | 0.29                | Beer & Liquor                |
+| 0.25       | 0.582         | 0.3720         | 0.3711                  | 0.09                | 0.33                | Banking                      |
+| 0.50       | 0.582         | 0.3625         | 0.3610                  | 0.15                | 0.55                | Banking                      |
+| 0.75       | 0.582         | 0.3569         | 0.3560                  | 0.10                | 0.42                | Computers                    |
+| 0.95       | 0.582         | 0.3564         | 0.3548                  | 0.16                | 0.54                | Insurance                    |
+
+## SMB loadings by quantile
+
+Portfolios with q<0.10 for SMB in the slope equality test (Table 4).
+
+![SMB loadings by quantile](fig_selected_vs_ols.png)

@@ -1,0 +1,246 @@
+factor,industry,wald,q
+Mkt-RF,Agriculture,11.92909,0.05843
+Mkt-RF,Food Products,2.2598,0.74926
+Mkt-RF,Candy & Soda,20.0206,0.00485
+Mkt-RF,Beer & Liquor,2.41323,0.73527
+Mkt-RF,Tobacco,6.01693,0.35913
+Mkt-RF,Recreation,1.97707,0.78823
+Mkt-RF,Entertainment,5.51662,0.38918
+Mkt-RF,Printing & Publishing,3.23796,0.66901
+Mkt-RF,Consumer Goods,4.89741,0.45629
+Mkt-RF,Apparel,16.40626,0.01326
+Mkt-RF,Healthcare,5.65857,0.3821
+Mkt-RF,Medical Equipment,2.42777,0.73527
+Mkt-RF,Pharmaceuticals,3.60475,0.64698
+Mkt-RF,Chemicals,1.61405,0.84057
+Mkt-RF,Rubber & Plastics,5.85338,0.36815
+Mkt-RF,Textiles,16.6028,0.01326
+Mkt-RF,Construction Materials,3.32476,0.66881
+Mkt-RF,Construction,8.02871,0.21124
+Mkt-RF,Steel Works,12.32997,0.05271
+Mkt-RF,Fabricated Products,17.38616,0.01138
+Mkt-RF,Machinery,2.45928,0.73527
+Mkt-RF,Electrical Equipment,12.5431,0.05178
+Mkt-RF,Autos & Trucks,3.68601,0.64698
+Mkt-RF,Aircraft,8.77045,0.17305
+Mkt-RF,Shipbuilding & Rail Equip.,5.18887,0.42434
+Mkt-RF,Defense,1.21758,0.8752
+Mkt-RF,Precious Metals,18.26491,0.00895
+Mkt-RF,Metal Mining,20.88276,0.00409
+Mkt-RF,Coal,13.82079,0.03222
+Mkt-RF,Petroleum & Gas,2.61688,0.73527
+Mkt-RF,Utilities,24.9183,0.00085
+Mkt-RF,Communication,2.91385,0.70112
+Mkt-RF,Personal Services,1.21824,0.8752
+Mkt-RF,Business Services,4.03345,0.59616
+Mkt-RF,Computers,3.13054,0.67372
+Mkt-RF,Software,14.01896,0.03222
+Mkt-RF,Electronic Equipment,8.35958,0.19419
+Mkt-RF,Measuring & Control Equip.,10.1246,0.11063
+Mkt-RF,Business Supplies,7.69408,0.23041
+Mkt-RF,Shipping Containers,7.45112,0.24262
+Mkt-RF,Transportation,6.29449,0.33585
+Mkt-RF,Wholesale,11.03326,0.08022
+Mkt-RF,Retail,6.77104,0.29105
+Mkt-RF,Restaurants & Hotels,3.35527,0.66881
+Mkt-RF,Banking,9.24763,0.15027
+Mkt-RF,Insurance,16.24624,0.01326
+Mkt-RF,Real Estate,33.85751,4e-05
+Mkt-RF,Trading,25.07808,0.00085
+Mkt-RF,Other,7.31547,0.24526
+SMB,Agriculture,1.95383,0.95969
+SMB,Food Products,4.31589,0.7466
+SMB,Candy & Soda,2.19493,0.95969
+SMB,Beer & Liquor,29.86258,0.00026
+SMB,Tobacco,0.74324,0.98216
+SMB,Recreation,8.98567,0.33461
+SMB,Entertainment,1.99941,0.95969
+SMB,Printing & Publishing,5.92313,0.6277
+SMB,Consumer Goods,4.38845,0.7466
+SMB,Apparel,8.51778,0.36432
+SMB,Healthcare,2.14038,0.95969
+SMB,Medical Equipment,18.05853,0.02945
+SMB,Pharmaceuticals,4.82413,0.73932
+SMB,Chemicals,0.94001,0.97867
+SMB,Rubber & Plastics,1.43512,0.96855
+SMB,Textiles,13.02411,0.09113
+SMB,Construction Materials,7.82856,0.43683
+SMB,Construction,4.72361,0.73932
+SMB,Steel Works,2.77462,0.95969
+SMB,Fabricated Products,6.1871,0.6277
+SMB,Machinery,7.23879,0.50549
+SMB,Electrical Equipment,2.38856,0.95969
+SMB,Autos & Trucks,2.89388,0.95969
+SMB,Aircraft,5.63876,0.6566
+SMB,Shipbuilding & Rail Equip.,2.13681,0.95969
+SMB,Defense,1.2505,0.96855
+SMB,Precious Metals,1.00789,0.97867
+SMB,Metal Mining,3.70229,0.84392
+SMB,Coal,2.07174,0.95969
+SMB,Petroleum & Gas,4.03047,0.78772
+SMB,Utilities,1.63896,0.96734
+SMB,Communication,1.29202,0.96855
+SMB,Personal Services,2.66848,0.95969
+SMB,Business Services,1.59656,0.96734
+SMB,Computers,16.38085,0.04162
+SMB,Software,13.07283,0.09113
+SMB,Electronic Equipment,11.48074,0.13267
+SMB,Measuring & Control Equip.,4.30996,0.7466
+SMB,Business Supplies,0.10601,0.99864
+SMB,Shipping Containers,3.09555,0.94844
+SMB,Transportation,5.93032,0.6277
+SMB,Wholesale,1.62774,0.96734
+SMB,Retail,0.60849,0.98216
+SMB,Restaurants & Hotels,5.46061,0.66208
+SMB,Banking,3.38084,0.90056
+SMB,Insurance,13.66314,0.09113
+SMB,Real Estate,5.08318,0.71919
+SMB,Trading,12.2263,0.11022
+SMB,Other,6.51602,0.61734
+HMLO,Agriculture,7.69205,0.31707
+HMLO,Food Products,4.70799,0.60043
+HMLO,Candy & Soda,0.24074,0.99331
+HMLO,Beer & Liquor,4.46828,0.62852
+HMLO,Tobacco,7.27111,0.34579
+HMLO,Recreation,3.90655,0.70763
+HMLO,Entertainment,14.22275,0.08106
+HMLO,Printing & Publishing,5.00934,0.56123
+HMLO,Consumer Goods,2.85084,0.78553
+HMLO,Apparel,1.50758,0.92952
+HMLO,Healthcare,5.29336,0.52777
+HMLO,Medical Equipment,9.59529,0.22237
+HMLO,Pharmaceuticals,10.80329,0.20206
+HMLO,Chemicals,1.73448,0.91519
+HMLO,Rubber & Plastics,5.86905,0.44557
+HMLO,Textiles,2.7757,0.78553
+HMLO,Construction Materials,11.35431,0.18667
+HMLO,Construction,3.19913,0.77965
+HMLO,Steel Works,0.25198,0.99331
+HMLO,Fabricated Products,2.81405,0.78553
+HMLO,Machinery,7.75602,0.31707
+HMLO,Electrical Equipment,0.71202,0.99026
+HMLO,Autos & Trucks,11.56577,0.18667
+HMLO,Aircraft,1.23314,0.92952
+HMLO,Shipbuilding & Rail Equip.,8.5797,0.2733
+HMLO,Defense,7.17297,0.34579
+HMLO,Precious Metals,8.30892,0.28313
+HMLO,Metal Mining,2.60908,0.78553
+HMLO,Coal,6.27442,0.43468
+HMLO,Petroleum & Gas,6.17731,0.43468
+HMLO,Utilities,6.44352,0.43425
+HMLO,Communication,5.90699,0.44557
+HMLO,Personal Services,2.69279,0.78553
+HMLO,Business Services,3.28589,0.77965
+HMLO,Computers,2.00742,0.87769
+HMLO,Software,9.49157,0.22237
+HMLO,Electronic Equipment,1.43866,0.92952
+HMLO,Measuring & Control Equip.,8.84225,0.26609
+HMLO,Business Supplies,3.77762,0.71366
+HMLO,Shipping Containers,2.92545,0.78553
+HMLO,Transportation,2.30648,0.8325
+HMLO,Wholesale,9.82155,0.22237
+HMLO,Retail,1.28176,0.92952
+HMLO,Restaurants & Hotels,20.57365,0.01864
+HMLO,Banking,18.17421,0.01864
+HMLO,Insurance,18.4414,0.01864
+HMLO,Real Estate,3.98929,0.70763
+HMLO,Trading,3.28818,0.77965
+HMLO,Other,10.13719,0.22237
+RMW,Agriculture,1.84209,0.80778
+RMW,Food Products,12.09002,0.06292
+RMW,Candy & Soda,8.66644,0.1715
+RMW,Beer & Liquor,28.91639,0.0004
+RMW,Tobacco,8.34003,0.17793
+RMW,Recreation,7.44665,0.21501
+RMW,Entertainment,2.80904,0.68487
+RMW,Printing & Publishing,2.66707,0.68487
+RMW,Consumer Goods,20.53091,0.00641
+RMW,Apparel,11.36756,0.07524
+RMW,Healthcare,18.55751,0.00941
+RMW,Medical Equipment,24.48775,0.00156
+RMW,Pharmaceuticals,14.51617,0.03167
+RMW,Chemicals,11.14693,0.07524
+RMW,Rubber & Plastics,7.19715,0.22836
+RMW,Textiles,3.55997,0.56029
+RMW,Construction Materials,6.9165,0.24048
+RMW,Construction,11.25911,0.07524
+RMW,Steel Works,8.70352,0.1715
+RMW,Fabricated Products,5.96433,0.31902
+RMW,Machinery,11.04129,0.07524
+RMW,Electrical Equipment,4.45996,0.44786
+RMW,Autos & Trucks,4.46232,0.44786
+RMW,Aircraft,16.35947,0.01576
+RMW,Shipbuilding & Rail Equip.,7.88915,0.19544
+RMW,Defense,3.65767,0.56029
+RMW,Precious Metals,1.43674,0.83778
+RMW,Metal Mining,6.0207,0.31902
+RMW,Coal,3.57498,0.56029
+RMW,Petroleum & Gas,1.78726,0.80778
+RMW,Utilities,1.52853,0.83778
+RMW,Communication,8.77146,0.1715
+RMW,Personal Services,17.16727,0.01255
+RMW,Business Services,5.37373,0.37278
+RMW,Computers,5.74452,0.33543
+RMW,Software,12.31387,0.06192
+RMW,Electronic Equipment,17.62078,0.01195
+RMW,Measuring & Control Equip.,19.397,0.00804
+RMW,Business Supplies,7.71341,0.20121
+RMW,Shipping Containers,2.73628,0.68487
+RMW,Transportation,13.08985,0.04831
+RMW,Wholesale,8.10181,0.18731
+RMW,Retail,8.50668,0.17427
+RMW,Restaurants & Hotels,5.27712,0.37474
+RMW,Banking,13.24437,0.04831
+RMW,Insurance,6.88079,0.24048
+RMW,Real Estate,5.05796,0.39396
+RMW,Trading,2.25957,0.74931
+RMW,Other,4.88137,0.40791
+CMA,Agriculture,5.80392,0.45107
+CMA,Food Products,1.8064,0.88572
+CMA,Candy & Soda,1.50493,0.90039
+CMA,Beer & Liquor,1.20438,0.92418
+CMA,Tobacco,3.51242,0.72886
+CMA,Recreation,5.45108,0.45997
+CMA,Entertainment,6.74947,0.40761
+CMA,Printing & Publishing,4.95498,0.52371
+CMA,Consumer Goods,5.88566,0.45107
+CMA,Apparel,8.64027,0.36237
+CMA,Healthcare,2.74817,0.79615
+CMA,Medical Equipment,6.18622,0.45107
+CMA,Pharmaceuticals,4.36811,0.58551
+CMA,Chemicals,6.15536,0.45107
+CMA,Rubber & Plastics,7.10911,0.3821
+CMA,Textiles,2.18906,0.88078
+CMA,Construction Materials,1.97391,0.88506
+CMA,Construction,8.74586,0.36237
+CMA,Steel Works,14.89817,0.06024
+CMA,Fabricated Products,1.99665,0.88506
+CMA,Machinery,7.48385,0.3821
+CMA,Electrical Equipment,7.17553,0.3821
+CMA,Autos & Trucks,5.57293,0.45745
+CMA,Aircraft,1.77384,0.88572
+CMA,Shipbuilding & Rail Equip.,11.218,0.2092
+CMA,Defense,11.08581,0.2092
+CMA,Precious Metals,2.7461,0.79615
+CMA,Metal Mining,3.27635,0.76127
+CMA,Coal,4.72465,0.53517
+CMA,Petroleum & Gas,2.45484,0.84169
+CMA,Utilities,5.7215,0.45107
+CMA,Communication,8.10101,0.36237
+CMA,Personal Services,1.1488,0.92418
+CMA,Business Services,1.49861,0.90039
+CMA,Computers,44.82001,0.0
+CMA,Software,27.47003,0.00039
+CMA,Electronic Equipment,8.89641,0.36237
+CMA,Measuring & Control Equip.,5.98617,0.45107
+CMA,Business Supplies,7.35409,0.3821
+CMA,Shipping Containers,3.1509,0.768
+CMA,Transportation,3.01542,0.77735
+CMA,Wholesale,4.0564,0.62977
+CMA,Retail,0.60662,0.98237
+CMA,Restaurants & Hotels,7.06359,0.3821
+CMA,Banking,4.88537,0.52371
+CMA,Insurance,20.50242,0.00649
+CMA,Real Estate,0.30235,0.98966
+CMA,Trading,8.35103,0.36237
+CMA,Other,8.0785,0.36237
